@@ -78,6 +78,15 @@ When a write is refused:
 - **Don't** rephrase, misspell, split or abbreviate the term to get past the check. That defeats the DM's protection.
 - **Do** tell the DM which term was found where, and offer to put that part in a `:::secret` block or a hidden document or resource.
 
+## Linking entries
+
+The API has no auto-linking: a link to another entry is a mention, `[Name]{mention=<resourceId>}`. To link the entry names already on a page, use `auto_link`, not a hand edit.
+
+- Run it with `dry_run: true` first and show the user the links it would make, then run it for real. It works on one page per call.
+- It links the first plain-text occurrence of each entry's name or alias, skips entries the page already mentions, and never changes the page's text. `every_occurrence` links every one, and `include_headings` includes headings. `targets` limits it to some entries.
+- It reports, rather than links: names several entries share, hidden entries on a page players can see, and names in bold or other formatted text. Link those by hand with `edit_page` if the user wants them.
+- When you write a new page yourself, put mentions in as you write. `auto_link` is for pages that already exist.
+
 ## Settings only the app can change
 
 Whether a resource's **property sidebar starts open or closed** shows in `get_resource` ("Property sidebar: open/closed by default", `property_bar_open`). The LegendKeeper API can read it but not set it: it rejects the field on create and update. To change it, the DM toggles it in the LegendKeeper app. Say so plainly, and offer to list which entries are open or closed, so they know which ones to change.
