@@ -393,3 +393,13 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
 - **Question:** can the API set whether a resource's property sidebar starts open (`Resource.showPropertyBar`)? The spec lists it on `Resource` but in neither `ResourceCreateParams` nor `ResourceUpdateParams`, and both reject unknown fields.
 - **Observed (2026-11-04, `TestProbe7_ShowPropertyBar`):** `PATCH .../resources/{id}` with `showPropertyBar` true or false returns 400 `VALIDATION_ERROR`, and the value doesn't change. `POST .../resources` with it returns 400 `VALIDATION_ERROR` too. A new resource reads `false`.
 - **Decision:** don't write it. `get_resource` shows it read-only (text line and `property_bar_open`), and the wiki skill tells Claude it is an app-only setting. If LegendKeeper adds it to the update body, add it to `update_resource` then.
+
+## D-025 — `auto_link`: client-side entry linking
+
+- **Question:** does the API auto-link entry names on a page? The spec, the guide and the style guide don't mention auto-linking: there is no setting, field or endpoint for it. The only link a page can hold is a mention run, and the style guide asks clients to use a mention rather than an entry's plain name.
+- **Decision:** lk-mcp does the linking itself, in the `auto_link` tool (X-TOOL-09). It reads the page's blocks and turns plain-text names and aliases into mentions, then writes the page once with `ReplaceBlocks` and `If-Match`, echoing every other block exactly as read.
+  - **Matching** is case-sensitive and whole-word, longest name first, and ignores names under 3 characters. A name shared by several entries is never linked, only reported.
+  - **First occurrence only** by default, and an entry the page already mentions is skipped. This follows the usual wiki style of linking a name once.
+  - **No hidden targets on a visible page,** because the link would reveal that the entry exists. Secret blocks are linked like the rest of the page, so on a visible page they still never link to a hidden entry. That rule is stricter than it needs to be, but it is simple.
+  - **Only unformatted text runs.** A mention run carries only color and highlight, so a name in bold, italic, underline, strike, sub or sup text is counted and reported, not linked. Code runs, runs with a link and runs with unmodelled fields are left alone. Headings are linked only with `include_headings`, and infoboxes not at all.
+  - **A new mention gets a label** only when the matched text differs from the entry's name (an alias). It also carries the read-only `name`, which the server accepts and ignores (D-009), so the page's plain text is unchanged. A fuzz test checks this.

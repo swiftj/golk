@@ -59,6 +59,14 @@ func (s *server) addWriteTools(ms *mcp.Server) {
 		Annotations: write("Edit page", true, false),
 	}, func(in EditPageIn) string { return in.Project }, serial(s, s.editPage))
 	addTool(s, ms, &mcp.Tool{
+		Name: "auto_link",
+		Description: "Link entry names on a page: turn each plain-text occurrence of another entry's name or alias into a mention (a link to that entry). " +
+			"By default only the first occurrence of each entry is linked, and entries the page already mentions are skipped. Matching is case-sensitive and whole-word; " +
+			"names shared by several entries, hidden entries on a visible page, and names in bold or other formatted text are reported, not linked. " +
+			"The page's text doesn't change. Use dry_run first to see the links it would make.",
+		Annotations: write("Auto-link page", false, true),
+	}, func(in AutoLinkIn) string { return in.Project }, serial(s, s.autoLink))
+	addTool(s, ms, &mcp.Tool{
 		Name: "set_property",
 		Description: "Create or update a property by exact title (or property_id): in a resource's sidebar, or with document_id and block_id in an infobox on a page. " +
 			"Give markdown (a text field), rows (key-value, replacing all rows), or property_markdown for any kind (meter, links, collection, image, embed, map, ...) as get_resource shows it. " +

@@ -69,7 +69,7 @@ lk-mcp performs every one of the 89 operations of the LegendKeeper v3 API (`docs
 | `getDocument` | `GET /resources/{resourceId}/docs/{documentId}` | `read_map`, `read_timeline` | — |
 | `getDocumentBlocks` | `GET /resources/{resourceId}/docs/{documentId}/blocks` | `read_page` | — |
 | `listDocuments` | `GET /resources/{resourceId}/docs` | `get_resource` | — |
-| `replaceDocumentBlocks` | `PUT /resources/{resourceId}/docs/{documentId}/blocks` | `edit_page` | `blocks` → `edit_page.markdown` |
+| `replaceDocumentBlocks` | `PUT /resources/{resourceId}/docs/{documentId}/blocks` | `edit_page`, `auto_link` | `blocks` → `edit_page.markdown` |
 | `restoreDocument` | `POST /resources/{resourceId}/docs/{documentId}/restore` | `restore_document` | — |
 | `updateDocument` | `PATCH /resources/{resourceId}/docs/{documentId}` | `update_document`, `set_map_image` | `calendarId` → `update_document.calendar_id`<br>`isFullWidth` → `update_document.is_full_width`<br>`isHidden` → `update_document.is_hidden`<br>`mapImage` → `set_map_image.asset_id`<br>`name` → `update_document.name`<br>`rank` → `update_document.rank`<br>`sources` → `update_document.sources` |
 

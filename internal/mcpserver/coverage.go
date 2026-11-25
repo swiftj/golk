@@ -48,7 +48,7 @@ var apiCoverage = map[string]opCoverage{
 	"restoreDocument":       {Tools: []string{"restore_document"}},
 	"assignBlockIds":        {Tools: []string{"assign_block_ids"}},
 	"getDocumentBlocks":     {Tools: []string{"read_page"}},
-	"replaceDocumentBlocks": {Tools: []string{"edit_page"}, Fields: map[string]string{"blocks": "edit_page.markdown"}},
+	"replaceDocumentBlocks": {Tools: []string{"edit_page", "auto_link"}, Fields: map[string]string{"blocks": "edit_page.markdown"}},
 
 	// Blocks
 	"insertBlock":  {Tools: []string{"insert_block"}, Fields: fields("insert_block", map[string]string{"block": "markdown", "after": "after", "before": "before", "parent": "parent"})},
