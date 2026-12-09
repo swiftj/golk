@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"encoding/json"
+	"image/png"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,6 +20,7 @@ type mcpbManifest struct {
 	ManifestVersion string `json:"manifest_version"`
 	Name            string `json:"name"`
 	Version         string `json:"version"`
+	Icon            string `json:"icon"`
 	Server          struct {
 		Type       string `json:"type"`
 		EntryPoint string `json:"entry_point"`
@@ -141,6 +143,26 @@ func TestPlugin_X_PLUG_01_Manifest(t *testing.T) {
 
 // X-PLUG-02: each combination of settings, as Desktop substitutes it, is
 // the intended config.
+// The extension's icon is a square PNG packed next to the manifest.
+func TestPlugin_X_PLUG_01_Icon(t *testing.T) {
+	m := readManifest(t)
+	if m.Icon != "icon.png" {
+		t.Fatalf("icon = %q, want icon.png", m.Icon)
+	}
+	f, err := os.Open(filepath.Join(pluginDir, "mcpb", m.Icon))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	cfg, err := png.DecodeConfig(f)
+	if err != nil {
+		t.Fatalf("icon is not a PNG: %v", err)
+	}
+	if cfg.Width != cfg.Height || cfg.Width < 256 {
+		t.Errorf("icon is %dx%d, want a square of at least 256", cfg.Width, cfg.Height)
+	}
+}
+
 func TestPlugin_X_PLUG_02_SettingsToConfig(t *testing.T) {
 	m := readManifest(t)
 	for name, tc := range map[string]struct {

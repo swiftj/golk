@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1D4A52"/><stop offset="1" stop-color="#0D1F2B"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD57A"/><stop offset="1" stop-color="#E08A1E"/>
+    </linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F3E3BC"/><stop offset="1" stop-color="#E6D2A2"/></linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D8C190"/><stop offset="1" stop-color="#E9D7AA"/></linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+  <rect x="17.5" y="17.5" width="477" height="477" rx="106.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="3"/>
+  <!-- folded map -->
+  <g transform="translate(0 20)">
+    <path d="M92 150 L196 120 L196 382 L92 412 Z" fill="url(#p1)"/>
+    <path d="M196 120 L316 150 L316 412 L196 382 Z" fill="url(#p2)"/>
+    <path d="M316 150 L420 120 L420 382 L316 412 Z" fill="url(#p1)"/>
+    <!-- coastline & terrain -->
+    <path d="M112 300 C140 280 150 320 182 300 C210 284 226 318 254 296 C282 276 300 310 330 290 C356 272 380 300 402 284" fill="none" stroke="#7FA7A0" stroke-width="8" stroke-linecap="round" opacity="0.8"/>
+    <g fill="#9C7B4A" opacity="0.75">
+      <path d="M112 244 L138 200 L164 244 Z"/><path d="M142 248 L172 196 L202 248 Z"/><path d="M340 214 L358 186 L376 214 Z"/>
+    </g>
+    <path d="M128 360 C176 344 214 330 250 300 C286 270 300 238 336 222" fill="none" stroke="#B4412C" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 22"/>
+  </g>
+  <!-- pin -->
+  <g transform="translate(336 196)">
+    <ellipse cx="0" cy="46" rx="26" ry="8" fill="#000" opacity="0.25"/>
+    <path d="M0 44 C-12 18 -46 -6 -46 -42 C-46 -68 -25 -88 0 -88 C25 -88 46 -68 46 -42 C46 -6 12 18 0 44 Z" fill="url(#gold)" stroke="#8C4F0C" stroke-width="3"/>
+    <circle cx="0" cy="-42" r="18" fill="#1D4A52"/>
+    <path d="M0 -54 L4 -45 L14 -44 L6 -38 L9 -28 L0 -34 L-9 -28 L-6 -38 L-14 -44 L-4 -45 Z" fill="#FFD57A"/>
+  </g>
+</svg>

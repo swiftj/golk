@@ -75,7 +75,7 @@ verify-static: ## Check every binary in dist/ is cgo-free (and static on Linux)
 mcpb: ## Pack the Claude Desktop extension (Apple Silicon) into dist/
 	@mkdir -p $(DIST)
 	@stage="$(DIST)/mcpb-stage"; rm -rf "$$stage"; mkdir -p "$$stage/server"; \
-	  cp plugin/mcpb/manifest.json "$$stage/"; \
+	  cp plugin/mcpb/manifest.json plugin/mcpb/icon.png "$$stage/"; \
 	  CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 $(GO) build -trimpath \
 	    -ldflags "-s -w -X main.version=$(VERSION)" -o "$$stage/server/lk-mcp" ./cmd/lk-mcp; \
 	  $(MCPB) validate "$$stage/manifest.json"; \
