@@ -14,6 +14,7 @@
     "url": "https://github.com/swiftj/golk"
   },
   "homepage": "https://github.com/swiftj/golk",
+  "icon": "icon.png",
   "server": {
     "type": "binary",
     "entry_point": "server/lk-mcp",
