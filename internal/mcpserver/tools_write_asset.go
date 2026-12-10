@@ -143,6 +143,9 @@ func fitText(r bannerfit.Report) string {
 			fmt.Fprintf(&b, "cut %s.", strings.Join(cuts, ", "))
 		}
 	}
+	if r.Art.Dx() != r.Width || r.Art.Dy() != r.Height || r.CutTop+r.CutBottom+r.CutLeft+r.CutRight > 0 {
+		fmt.Fprintf(&b, " Art made at %dx%d (3.2:1) needs no fill and loses nothing.", r.Width, r.Height)
+	}
 	return b.String()
 }
 

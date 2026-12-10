@@ -98,7 +98,8 @@ func (s *server) addWriteTools(ms *mcp.Server) {
 	addTool(s, ms, &mcp.Tool{
 		Name: "upload_image",
 		Description: "Upload a local JPEG, PNG, GIF or WebP file to the project's asset library and return its URL, for image blocks, properties and banners. " +
-			"For a page banner, pass banner_fit: a banner is drawn at the page's full width and at most 300 pixels tall, so art that is not very wide loses its top and bottom " +
+			"The ideal page banner is 1920x600 (3.2:1): when you make or choose banner art, get it at that shape first, and it needs no fitting. " +
+			"For banner art of any other shape, pass banner_fit: a banner is drawn at the page's full width and at most 300 pixels tall, so art that is not very wide loses its top and bottom " +
 			"(a 16:9 image shows a third of its height on a wide screen). Its bottom 40% also fades under the page title, and LegendKeeper serves it at most 1920 pixels wide. " +
 			"banner_fit whole keeps all of the image on a 1920x600 canvas over a blurred fill, and is the usual choice; banner_fit crop fills that canvas, cutting what overhangs around focus_x and focus_y. " +
 			"The canvas is the banner's shape on a laptop, which shows all of it; a wider screen still cuts some of its top and bottom. " +

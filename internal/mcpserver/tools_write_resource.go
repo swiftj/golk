@@ -213,7 +213,7 @@ type ResourceSpec struct {
 	PositionArgs
 	IconArgs
 	IsLocked *bool      `json:"is_locked,omitempty" jsonschema:"true creates it locked against edits in the app"`
-	Banner   *BannerArg `json:"banner,omitempty" jsonschema:"a banner image (an image asset URL of the project)"`
+	Banner   *BannerArg `json:"banner,omitempty" jsonschema:"a banner image (an image asset URL of the project). Banner art is best made at 1920x600 (3.2:1), with nothing important near the top or bottom edge; upload art of another shape with upload_image and banner_fit"`
 }
 
 // NewDocArg is a document of a new resource.
@@ -383,7 +383,7 @@ type UpdateResourceIn struct {
 	PositionArgs
 	IconArgs
 	IsLocked    *bool          `json:"is_locked,omitempty" jsonschema:"true locks the resource against edits in the app"`
-	Banner      *BannerArg     `json:"banner,omitempty" jsonschema:"the banner image; fields left out keep their value"`
+	Banner      *BannerArg     `json:"banner,omitempty" jsonschema:"the banner image; fields left out keep their value. Banner art is best made at 1920x600 (3.2:1), with nothing important near the top or bottom edge; upload art of another shape with upload_image and banner_fit"`
 	Permissions map[string]int `json:"permissions,omitempty" jsonschema:"access levels keyed by role (MEMBER, ADMIN, OWNER) or user id: 0 no access, 1 can read, 2 can edit, 3 full access, 4 defer to the role, 5 inherit from the parent; entries left out keep their value"`
 }
 
@@ -434,7 +434,7 @@ func (a IconArgs) count() int {
 // (DECISIONS.md D-027).
 type BannerArg struct {
 	Enabled   *bool    `json:"enabled,omitempty" jsonschema:"show or hide the banner"`
-	URL       *string  `json:"url,omitempty" jsonschema:"the image asset URL"`
+	URL       *string  `json:"url,omitempty" jsonschema:"the image asset URL; the best banner image is 1920x600 (3.2:1)"`
 	YPosition *float64 `json:"y_position,omitempty" jsonschema:"which part of the image the banner strip shows, as a percentage: 0 is the top of the image, 100 the bottom; 50 (the default) centres it"`
 }
 

@@ -123,10 +123,14 @@ func fit(src image.Image, o Options, w, h int) (*image.NRGBA, Report, error) {
 		aw := clampInt(int(math.Round(float64(sw)*scale)), 1, w)
 		ah := clampInt(int(math.Round(float64(sh)*scale)), 1, h)
 		art := image.Rect(0, 0, aw, ah).Add(image.Pt((w-aw)/2, (h-ah)/2))
-		if art != canvas.Bounds() {
+		if art == canvas.Bounds() {
+			draw.CatmullRom.Scale(canvas, art, src, sb, draw.Src, nil)
+		} else {
 			backdrop(canvas, src)
+			scaled := image.NewRGBA(art)
+			draw.CatmullRom.Scale(scaled, art, src, sb, draw.Src, nil)
+			draw.DrawMask(canvas, art, scaled, art.Min, feather(art, canvas.Bounds()), art.Min, draw.Over)
 		}
-		draw.CatmullRom.Scale(canvas, art, src, sb, draw.Over, nil)
 		rep.Art, rep.Scale = art, scale
 	default:
 		return nil, Report{}, fmt.Errorf("unknown banner fit %q: use %q or %q", o.Mode, Crop, Whole)
@@ -167,6 +171,49 @@ func backdrop(dst *image.RGBA, src image.Image) {
 	mid := image.NewRGBA(image.Rect(0, 0, tw*4, th*4))
 	draw.CatmullRom.Scale(mid, mid.Bounds(), tiny, tiny.Bounds(), draw.Src, nil)
 	draw.CatmullRom.Scale(dst, db, mid, mid.Bounds(), draw.Src, nil)
+}
+
+// featherMax is the widest band, in pixels, over which the art fades into
+// the fill. The band is never more than a sixth of the art, so the middle
+// two thirds are always untouched.
+const featherMax = 96
+
+// featherWidth is the fade band for art that is size pixels across.
+func featherWidth(size int) int { return min(featherMax, size/6) }
+
+// feather is a mask for art that fades it out towards each edge that has
+// fill beside it, so the art has no hard line where the fill starts. An
+// edge that touches the canvas's edge is left sharp.
+func feather(art, canvas image.Rectangle) *image.Alpha {
+	m := image.NewAlpha(art)
+	ramp := func(size int, lo, hi bool) []float64 {
+		r := make([]float64, size)
+		f := featherWidth(size)
+		for i := range r {
+			r[i] = 1
+			d := size // distance to the nearest faded edge
+			if lo {
+				d = min(d, i)
+			}
+			if hi {
+				d = min(d, size-1-i)
+			}
+			if d < f {
+				t := (float64(d) + 0.5) / float64(f)
+				r[i] = t * t * (3 - 2*t)
+			}
+		}
+		return r
+	}
+	xs := ramp(art.Dx(), art.Min.X > canvas.Min.X, art.Max.X < canvas.Max.X)
+	ys := ramp(art.Dy(), art.Min.Y > canvas.Min.Y, art.Max.Y < canvas.Max.Y)
+	for y := range ys {
+		row := m.Pix[y*m.Stride : y*m.Stride+len(xs)]
+		for x := range xs {
+			row[x] = uint8(math.Round(xs[x] * ys[y] * 255))
+		}
+	}
+	return m
 }
 
 func pct(part, whole int) float64 {
