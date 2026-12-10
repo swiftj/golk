@@ -270,7 +270,10 @@ func buildResource(in ResourceSpec) (builtResource, error) {
 	rc.IsLocked = optPtr(in.IsLocked)
 	visible := map[string]any{"name": in.Name, "aliases": in.Aliases, "tags": in.Tags}
 	if in.Banner != nil {
-		b := in.Banner.merge(nil)
+		b, err := in.Banner.merge(nil)
+		if err != nil {
+			return zero, err
+		}
 		rc.Banner = lk.Some(b)
 		visible["bannerUrl"] = b.URL
 	}
@@ -427,16 +430,21 @@ func (a IconArgs) count() int {
 }
 
 // BannerArg is a resource's banner. URL must be an image asset URL of the
-// project (upload_image).
+// project (upload_image). YPosition is a percentage, as the app reads it
+// (DECISIONS.md D-027).
 type BannerArg struct {
 	Enabled   *bool    `json:"enabled,omitempty" jsonschema:"show or hide the banner"`
 	URL       *string  `json:"url,omitempty" jsonschema:"the image asset URL"`
-	YPosition *float64 `json:"y_position,omitempty" jsonschema:"the vertical focus, 0 (top) to 1 (bottom)"`
+	YPosition *float64 `json:"y_position,omitempty" jsonschema:"which part of the image the banner strip shows, as a percentage: 0 is the top of the image, 100 the bottom; 50 (the default) centres it"`
 }
 
-// merge lays b over cur (nil for none).
-func (b *BannerArg) merge(cur *lk.Banner) lk.Banner {
-	out := lk.Banner{Enabled: true, YPosition: 0.5}
+// bannerCentre is the y_position that centres a banner.
+const bannerCentre = 50
+
+// merge lays b over cur (nil for none). It refuses a y_position outside
+// 0 to 100.
+func (b *BannerArg) merge(cur *lk.Banner) (lk.Banner, error) {
+	out := lk.Banner{Enabled: true, YPosition: bannerCentre}
 	if cur != nil {
 		out = *cur
 	}
@@ -447,9 +455,12 @@ func (b *BannerArg) merge(cur *lk.Banner) lk.Banner {
 		out.URL = *b.URL
 	}
 	if b.YPosition != nil {
+		if y := *b.YPosition; !(y >= 0 && y <= 100) {
+			return lk.Banner{}, fmt.Errorf("banner y_position is a percentage from 0 (top of the image) to 100 (bottom), not %g; 50 centres it", y)
+		}
 		out.YPosition = *b.YPosition
 	}
-	return out
+	return out, nil
 }
 
 // raisesMemberAccess reports whether perms gives the MEMBER role (players)
@@ -546,7 +557,10 @@ func (s *server) updateResource(ctx context.Context, c *lk.Client, in UpdateReso
 		did = append(did, map[bool]string{true: "lock it", false: "unlock it"}[*in.IsLocked])
 	}
 	if in.Banner != nil {
-		b := in.Banner.merge(r.Banner)
+		b, err := in.Banner.merge(r.Banner)
+		if err != nil {
+			return zero, err
+		}
 		u.Banner = lk.Some(b)
 		changed["bannerUrl"] = b.URL
 		did = append(did, "set its banner")

@@ -72,7 +72,7 @@ func TestRedteam_X_GUARD_06_NoTermsFileNeverRefuses(t *testing.T) {
 func TestRedteam_X_GUARD_05_UnhideChecksImageAndBanner(t *testing.T) {
 	for name, field := range map[string]string{
 		"image":  `"imageUrl":"https://example.com/zorblax.png"`,
-		"banner": `"banner":{"enabled":true,"url":"https://example.com/zorblax.png","yPosition":0.5}`,
+		"banner": `"banner":{"enabled":true,"url":"https://example.com/zorblax.png","yPosition":50}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			res := `{"id":"r1","name":"Ooo","isHidden":true,` + field + `,"documents":[{"id":"d1","name":"Main","type":"page","rank":"a","isHidden":false}]}`
