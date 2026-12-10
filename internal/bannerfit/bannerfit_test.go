@@ -165,12 +165,13 @@ func TestFit_WholeKeepsEverything(t *testing.T) {
 		t.Fatalf("art %v, want %v", rep.Art, want)
 	}
 	a := rep.Art
+	in := featherWidth(a.Dx()) + 4 // past the band that fades into the fill
 	for _, c := range []struct {
 		x, y int
 		want color.NRGBA
 	}{
-		{a.Min.X + 4, a.Min.Y + 4, red}, {a.Max.X - 5, a.Min.Y + 4, green},
-		{a.Min.X + 4, a.Max.Y - 5, blue}, {a.Max.X - 5, a.Max.Y - 5, yellow},
+		{a.Min.X + in, a.Min.Y + 4, red}, {a.Max.X - 1 - in, a.Min.Y + 4, green},
+		{a.Min.X + in, a.Max.Y - 5, blue}, {a.Max.X - 1 - in, a.Max.Y - 5, yellow},
 	} {
 		if got := out.NRGBAAt(c.x, c.y); !near(got, c.want) {
 			t.Errorf("(%d,%d) = %v, want %v", c.x, c.y, got, c.want)
@@ -184,6 +185,17 @@ func TestFit_WholeKeepsEverything(t *testing.T) {
 		}
 		if int(got.R)+int(got.G)+int(got.B) > 400 {
 			t.Errorf("fill at x=%d is not darkened: %v", x, got)
+		}
+	}
+	// The art fades into the fill: across the seam no two neighbouring
+	// pixels differ much, where a hard edge would jump by the whole
+	// difference between the art and the fill.
+	for _, y := range []int{4, 150, 450, Height - 5} {
+		for x := a.Min.X - 8; x < a.Min.X+featherWidth(a.Dx())+8; x++ {
+			p, q := out.NRGBAAt(x, y), out.NRGBAAt(x+1, y)
+			if d := absDiff(p.R, q.R) + absDiff(p.G, q.G) + absDiff(p.B, q.B); d > 24 {
+				t.Fatalf("hard edge at (%d,%d): %v then %v", x, y, p, q)
+			}
 		}
 	}
 	// A source already in the canvas's shape has no fill to draw.
@@ -258,4 +270,11 @@ func FuzzFit(f *testing.F) {
 			}
 		}
 	})
+}
+
+func absDiff(a, b uint8) int {
+	if a > b {
+		return int(a - b)
+	}
+	return int(b - a)
 }
