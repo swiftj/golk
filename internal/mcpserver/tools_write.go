@@ -100,7 +100,8 @@ func (s *server) addWriteTools(ms *mcp.Server) {
 		Description: "Upload a local JPEG, PNG, GIF or WebP file to the project's asset library and return its URL, for image blocks, properties and banners. " +
 			"For a page banner, pass banner_fit: a banner is drawn at the page's full width and at most 300 pixels tall, so art that is not very wide loses its top and bottom " +
 			"(a 16:9 image shows a third of its height on a wide screen). Its bottom 40% also fades under the page title, and LegendKeeper serves it at most 1920 pixels wide. " +
-			"banner_fit crop cuts the image to a wide 1920x400 strip around focus_x and focus_y; banner_fit whole keeps all of it, smaller, on a 1920x300 strip over a blurred fill. " +
+			"banner_fit whole keeps all of the image on a 1920x600 canvas over a blurred fill, and is the usual choice; banner_fit crop fills that canvas, cutting what overhangs around focus_x and focus_y. " +
+			"The canvas is the banner's shape on a laptop, which shows all of it; a wider screen still cuts some of its top and bottom. " +
 			"Use dry_run to see what would be cut.",
 		Annotations: write("Upload image", false, false),
 	}, func(in UploadImageIn) string { return in.Project }, serial(s, s.uploadImage))

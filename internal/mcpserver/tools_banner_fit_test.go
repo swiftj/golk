@@ -46,7 +46,7 @@ func bfEnqueueUpload(h *harness) {
 	up, _ := json.Marshal(map[string]any{"uploadKey": "k1", "uploadUrl": h.lk.URL + "/bucket/k1?sig=abc", "method": "PUT",
 		"headers": map[string]string{"content-type": "image/webp"}, "expiresAt": "2026-01-02T03:14:05Z"})
 	h.lk.Enqueue(wtOK(string(up)), wtOK(""),
-		testutil.JSON(http.StatusCreated, `{"id":"a1","name":"Banner","type":"IMAGE","isHidden":false,"url":"https://assets.example/b.webp","width":1920,"height":400,"createdAt":"2026-01-02T03:04:05Z"}`))
+		testutil.JSON(http.StatusCreated, `{"id":"a1","name":"Banner","type":"IMAGE","isHidden":false,"url":"https://assets.example/b.webp","width":1920,"height":600,"createdAt":"2026-01-02T03:04:05Z"}`))
 }
 
 // X-TOOL-13: with banner_fit, upload_image uploads the image reshaped for
@@ -59,9 +59,9 @@ func TestUploadImage_X_TOOL_13_BannerFit(t *testing.T) {
 		wantText string
 		top      color.NRGBA
 	}{
-		{"crop", nil, bannerfit.CropHeight, "cut 30% from the top, 30% from the bottom.", color.NRGBA{R: 220, A: 255}},
-		{"crop", map[string]any{"focus_y": 100.0}, bannerfit.CropHeight, "cut 60% from the top.", color.NRGBA{B: 220, A: 255}},
-		{"whole", nil, bannerfit.WholeHeight, "all of it is kept, 576x300 in the middle, over a blurred fill.", color.NRGBA{R: 220, A: 255}},
+		{"crop", nil, bannerfit.Height, "cut 20% from the top, 20% from the bottom.", color.NRGBA{R: 220, A: 255}},
+		{"crop", map[string]any{"focus_y": 100.0}, bannerfit.Height, "cut 40% from the top.", color.NRGBA{R: 220, A: 255}},
+		{"whole", nil, bannerfit.Height, "all of it is kept, 1152x600 in the middle, over a blurred fill.", color.NRGBA{R: 220, A: 255}},
 	} {
 		t.Run(tc.mode, func(t *testing.T) {
 			h := newHarness(t)
@@ -130,7 +130,7 @@ func absDiff(a, b uint8) int {
 func TestUploadImage_X_TOOL_13_DryRunSendsNothing(t *testing.T) {
 	h := newHarness(t)
 	got := wtMustOK(t, h, "upload_image", map[string]any{"path": wtFile(t, "art.png", bfPNG(t, 1920, 1000)), "name": "Banner", "banner_fit": "crop", "dry_run": true})
-	for _, want := range []string{"Dry run", "image/webp", "crop, 1920x400", "cut 30% from the top, 30% from the bottom.", "Nothing was written."} {
+	for _, want := range []string{"Dry run", "image/webp", "crop, 1920x600", "cut 20% from the top, 20% from the bottom.", "Nothing was written."} {
 		if !strings.Contains(got, want) {
 			t.Errorf("text %q lacks %q", got, want)
 		}
@@ -144,7 +144,7 @@ func TestUploadImage_X_TOOL_13_DryRunSendsNothing(t *testing.T) {
 // nothing.
 func TestUploadImage_X_TOOL_13_WebPSource(t *testing.T) {
 	var src bytes.Buffer
-	if err := webp.Encode(&src, bfImage(bannerfit.Width, bannerfit.CropHeight), webp.DefaultOptions()); err != nil {
+	if err := webp.Encode(&src, bfImage(bannerfit.Width, bannerfit.Height), webp.DefaultOptions()); err != nil {
 		t.Fatal(err)
 	}
 	h := newHarness(t)

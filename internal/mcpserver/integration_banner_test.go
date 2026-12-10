@@ -33,7 +33,7 @@ func TestIntegration_BannerFit_X_TOOL_13(t *testing.T) {
 	if err := os.WriteFile(path, buf.Bytes(), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for mode, wantH := range map[string]int{"crop": 400, "whole": 300} {
+	for mode, wantH := range map[string]int{"crop": 600, "whole": 600} {
 		up := mustOK(t, cs, "upload_image", map[string]any{"path": path, "name": sandbox.Name("Banner " + mode), "banner_fit": mode})
 		id, _ := up.out["asset_id"].(string)
 		if id == "" {
