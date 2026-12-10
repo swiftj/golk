@@ -121,6 +121,15 @@ Whether a resource's **property sidebar starts open or closed** shows in `get_re
   - **Events and ideas:** fire bolt explosion snowflake sun moon star hourglass calendar-days eye heart heart-crack trophy music utensils beer-mug-empty hand-fist scale-balanced gavel
 - Use one glyph and `icon_color` (`#RRGGBB`) for every resource of the same kind.
 
+## Banners
+
+A page's banner is a strip 300 pixels tall and as wide as the page, so it is far wider than most art (about 3:1 on a laptop, 5:1 to 6:1 on a desktop monitor). LegendKeeper scales the image to cover the strip, fades the bottom 40% under the page title, and serves it at most 1920 pixels wide. A 16:9 image shows only a third of its height on a wide screen.
+
+- **Upload banner art with `banner_fit`.** `upload_image` with `banner_fit: "crop"` cuts the image to the strip's shape around `focus_x` and `focus_y` (percentages of the image; default 50, 50). Point them at the subject. Use `dry_run` first to see what would be cut.
+- **Use `banner_fit: "whole"` when the user wants none of the art lost.** It keeps the whole image, smaller, in the middle of the strip over a blurred fill.
+- **Then set it:** `update_resource` with `banner: {url, y_position: 50}`. `y_position` is a percentage: 0 shows the top of the image, 100 the bottom.
+- **When making new banner art,** compose it wide (about 5:1), with the subject in the centre and the upper 60%, and no text in the image.
+
 ## Other tools
 
 - **Resources:** `create_resource` (with `page_markdown`, or `documents` of any type), `create_resources` (up to 100 at once), `update_resource` (rename, tags, aliases, icon, lock, banner, permissions, move, reorder, hide or show), `delete_resource` (`cascade` for children; dry run first) and `restore_resource`.
