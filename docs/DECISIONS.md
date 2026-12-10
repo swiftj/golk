@@ -423,3 +423,30 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
     - Sending returns the message with `apiKey.name` (the key's name) and `userId` (the key's creator).
     - A second reaction with the same emoji removes it and returns `[]`.
     - Deleting a message twice answers 409 `ALREADY_DELETED`.
+
+## D-027 — Banners: `y_position` is a percentage, and `banner_fit` reshapes art for the strip
+
+- **Problem:** banners set through lk-mcp needed repositioning by hand in the app, and much of the art was cut off. The spec says only `banner: {enabled, url, yPosition}` with `yPosition` a number; the guides use `yPosition: 50` and say nothing about its range or the banner's size.
+- **Observed (2026-12-10, sandbox, Chrome, a 2400x1350 labelled grid as the banner; page and asset deleted afterwards):**
+  - **Width:** the banner image is always as wide as the page pane: the window's width, less 304 pixels while the sidebar is open (932 and 1236 pixels in a 1236 pixel window). Its sides are never cut.
+  - **Height:** at most 300 CSS pixels (`max-height`), with no width variants in its styles. An image that would be taller at the pane's width is cut top and bottom (`object-fit: cover`); a wider image is shown whole and shorter. The 16:9 grid filled 932x300 and lost rows. Through `banner_fit`, the 1920x400 grid showed whole at 939x196 and 1243x259, and the 1920x300 one at 1243x194.
+  - **Position:** `object-position: center <yPosition>%` picks the rows kept when the image is cut. `yPosition` 0 showed the top of the image, 25 a quarter of the way down, 100 the bottom.
+  - **Stale first view:** after an API change the app showed the old position on its first load and the new one on the next. This misled the first readings.
+  - **Resolution:** the app requests the banner with `?w=1920`, and the 2400 pixel wide upload arrived 1920x1080.
+  - **Fade:** a mask fades the bottom 40% of the image to the page background, and the page title is drawn over the lower part.
+  - **Not measured:** panes wider than 1243 pixels (the screen was 1470 wide, and the app ignored attempts to widen its layout), phone layouts, and the public player view. The figures for wider panes below are calculated from the styles above.
+- **What follows:** an image `w` by `h` on a pane `P` pixels wide shows `min(1, 300*w / (P*h))` of its height. A 16:9 image on a 1616 pixel pane (a 1920 pixel window with the sidebar open) shows a third. No `yPosition` shows the rest; only a wider image does. The cost of a wider image is a shorter banner on narrow panes.
+- **Decisions:**
+  - **`y_position` is 0 to 100, default 50 (X-TOOL-12).** The tool had documented 0 to 1 and defaulted to 0.5. That range was a guess, against this project's rule, and it pinned every banner to the top of its image. Values outside 0 to 100 are refused. Banners already stored are left alone.
+  - **`upload_image` takes `banner_fit` (X-TOOL-13),** in `internal/bannerfit`:
+    - **`crop`** covers a 1920x400 canvas (4.8:1) around a focus point. A pane up to 1440 pixels wide shows all of it (194 pixels tall at 932 wide), a 1616 pixel pane 89% of its height, and a 1920 pixel pane 75%.
+    - **`whole`** scales the image to fit inside 1920x300 (6.4:1, which a 1920 pixel pane shows at exactly 300 pixels tall) and fills the rest with a blurred, darkened copy, made by shrinking the image to 48 pixels across and enlarging it. Nothing of the art is cut on panes up to 1920 pixels wide. The cost is small art: 16:9 art takes the middle 28% of the banner's width, and the banner is 146 pixels tall on a 932 pixel pane.
+    - **No more than 2x enlargement.** A smaller source is refused with the size needed.
+    - **Output is WebP at quality 90.** The file on disk is not changed.
+    - **Animated GIF and WebP are refused,** because fitting keeps one frame.
+    - **EXIF orientation is not applied.** Go's decoders ignore it. Generated art carries none; a phone photo may come out rotated.
+- **Dependencies** (both build with `CGO_ENABLED=0` on all three targets; `make verify-static` passes):
+  - **`golang.org/x/image`** for `draw.CatmullRom` scaling. The standard library cannot scale an image.
+  - **`github.com/deepteams/webp` v1.2.9** (MIT, no dependencies of its own) to read WebP sources and write the result. Compared on 2026-12-10 with `SeriousBug/webp-go-pure` v1.2.0 on five test images: its files were 9 to 33% smaller at quality 90 for equal or better PSNR, and its decoder matched libwebp's pixels to within 4 levels in 255. `golang.org/x/image/webp` was ruled out for reading: once converted through Go's image package its output was up to 69 levels off libwebp's. Neither library panicked or hung on 1,800 damaged inputs.
+  - **`anthonynsimon/bild` was considered and dropped:** crop is in the standard library, scaling is in `x/image`, and the blur is the shrink-and-enlarge above, so it would have added four indirect modules for nothing.
+

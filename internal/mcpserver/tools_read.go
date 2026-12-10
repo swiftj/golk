@@ -474,7 +474,7 @@ func (s *server) getResource(ctx context.Context, c *lk.Client, in GetResourceIn
 	}
 	if r.Banner != nil {
 		out.Banner = &BannerOut{Enabled: r.Banner.Enabled, URL: r.Banner.URL, YPosition: r.Banner.YPosition}
-		fmt.Fprintf(&b, "Banner: %s (enabled %t, y %g)\n", r.Banner.URL, r.Banner.Enabled, r.Banner.YPosition)
+		fmt.Fprintf(&b, "Banner: %s (enabled %t, y %g%%)\n", r.Banner.URL, r.Banner.Enabled, r.Banner.YPosition)
 	}
 	if cv := r.Cover; cv != nil {
 		out.Cover = &CoverOut{ID: cv.ID, Type: cv.Type, DocumentID: cv.DocumentID, URL: cv.URL, Origin: cv.Origin}

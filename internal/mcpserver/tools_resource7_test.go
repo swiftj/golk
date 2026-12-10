@@ -32,13 +32,37 @@ func TestUpdateResource_X_RES_01_Position(t *testing.T) {
 // banner keeps the fields not given.
 func TestUpdateResource_X_RES_02_Fields(t *testing.T) {
 	h := newHarness(t)
-	res := strings.Replace(wtRes, `"isHidden":false,`, `"isHidden":false,"banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":0.3},`, 1)
+	res := strings.Replace(wtRes, `"isHidden":false,`, `"isHidden":false,"banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":30},`, 1)
 	h.lk.Enqueue(wtOK(res), wtOK(res))
 	wtMustOK(t, h, "update_resource", map[string]any{"id": "r1", "icon_glyph": "castle", "icon_shape": "shield", "is_locked": true,
-		"banner": map[string]any{"y_position": 0.6}, "permissions": map[string]any{"ADMIN": 3}})
+		"banner": map[string]any{"y_position": 60}, "permissions": map[string]any{"ADMIN": 3}})
 	wtReq(t, h.writes()[0], http.MethodPatch, wtPath+"/r1", "",
-		`{"iconGlyph":"castle","iconShape":"shield","isLocked":true,"banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":0.6},"permissions":{"ADMIN":3}}`)
+		`{"iconGlyph":"castle","iconShape":"shield","isLocked":true,"banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":60},"permissions":{"ADMIN":3}}`)
 	wtMustFail(t, h, "update_resource", map[string]any{"id": "r1", "permissions": map[string]any{"MEMBER": 9}}, "a level is 0 to 5")
+}
+
+// X-TOOL-12: a banner's y_position is a percentage. A new banner is centred
+// at 50, and a value outside 0 to 100 is refused before anything is sent.
+func TestBanner_X_TOOL_12_YPositionIsAPercentage(t *testing.T) {
+	h := newHarness(t)
+	h.lk.Enqueue(wtOK(wtRes), wtOK(wtRes))
+	wtMustOK(t, h, "update_resource", map[string]any{"id": "r1", "banner": map[string]any{"url": "https://assets.example/b.png"}})
+	wtReq(t, h.writes()[0], http.MethodPatch, wtPath+"/r1", "",
+		`{"banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":50}}`)
+	for _, y := range []float64{-1, 100.5, 250} {
+		h := newHarness(t)
+		h.lk.Enqueue(wtOK(wtRes))
+		wtMustFail(t, h, "update_resource", map[string]any{"id": "r1", "banner": map[string]any{"y_position": y}}, "percentage from 0")
+		wtMustFail(t, h, "create_resource", map[string]any{"name": "Ooo", "banner": map[string]any{"url": "https://assets.example/b.png", "y_position": y}}, "percentage from 0")
+		if n := len(h.writes()); n != 0 {
+			t.Errorf("y_position %g: %d writes sent", y, n)
+		}
+	}
+	for _, y := range []float64{0, 100} {
+		h := newHarness(t)
+		h.lk.Enqueue(wtOK(wtRes), wtOK(wtRes))
+		wtMustOK(t, h, "update_resource", map[string]any{"id": "r1", "banner": map[string]any{"url": "https://assets.example/b.png", "y_position": y}})
+	}
 }
 
 // X-RES-02, X-GUARD-13: giving players (MEMBER) access checks everything
@@ -72,7 +96,7 @@ func TestCreateResource_X_RES_03_Fields(t *testing.T) {
 		}})
 	wtReq(t, h.writes()[0], http.MethodPost, wtPath, "",
 		`{"id":"abcd1234","name":"Ooo","parentId":"r0","before":"r5","iconGlyph":"tree","iconSize":"small","isLocked":false,`+
-			`"banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":0.5},`+
+			`"banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":50},`+
 			`"documents":[{"name":"Lore","blocks":[{"kind":"paragraph","content":[{"text":"Hi"}]}]},{"type":"map","name":"Atlas"},{"type":"time","name":"History","calendarId":"gregorian"}]}`)
 	wtMustFail(t, h, "create_resource", map[string]any{"name": "Ooo", "page_name": "Main", "documents": []any{map[string]any{"name": "x"}}}, "not both")
 }
@@ -111,11 +135,11 @@ func TestReadResources_X_RES_05(t *testing.T) {
 	if !strings.Contains(got, "- Alpha (a) rank a\n- Beta (b) rank b\n") {
 		t.Errorf("text %q", got)
 	}
-	h.lk.Enqueue(wtOK(`{"id":"r1","name":"Ooo","rank":"c","iconGlyph":"tree","iconShape":"pin","banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":0.5},` +
+	h.lk.Enqueue(wtOK(`{"id":"r1","name":"Ooo","rank":"c","iconGlyph":"tree","iconShape":"pin","banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":50},` +
 		`"cover":{"id":"c1","type":"IMAGE","data":{"url":"https://assets.example/c.png"}},` +
 		`"permissions":{"MEMBER":1,"ADMIN":3},"documents":[{"id":"d2","name":"Two","type":"page","rank":"b"},{"id":"d1","name":"One","type":"page","rank":"a","isFullWidth":true}],"properties":[]}`))
 	got = text(h.call("get_resource", map[string]any{"resource_id": "r1"}))
-	for _, want := range []string{"Sidebar rank: c", "Icon: glyph tree", "Banner: https://assets.example/b.png", "Cover (read-only): https://assets.example/c.png", "ADMIN=3, MEMBER=1",
+	for _, want := range []string{"Sidebar rank: c", "Icon: glyph tree", "Banner: https://assets.example/b.png (enabled true, y 50%)", "Cover (read-only): https://assets.example/c.png", "ADMIN=3, MEMBER=1",
 		"- One (page, d1) rank a [full width]\n- Two (page, d2) rank b"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("text lacks %q:\n%s", want, got)
