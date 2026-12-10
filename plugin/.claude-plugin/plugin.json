@@ -9,5 +9,6 @@
   "homepage": "https://github.com/swiftj/golk",
   "repository": "https://github.com/swiftj/golk",
   "license": "MIT",
+  "icon": "./icon.png",
   "keywords": ["legendkeeper", "worldbuilding", "wiki", "dnd", "ttrpg"]
 }

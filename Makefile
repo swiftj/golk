@@ -89,7 +89,7 @@ coverage-doc: ## Regenerate docs/API_COVERAGE.md from internal/mcpserver/coverag
 plugin: ## Zip the skills plugin into dist/
 	@mkdir -p $(DIST)
 	@rm -f "$(DIST)/legendkeeper-plugin.zip"
-	cd plugin && zip -qr "../$(DIST)/legendkeeper-plugin.zip" .claude-plugin skills README.md -x '*.DS_Store'
+	cd plugin && zip -qr "../$(DIST)/legendkeeper-plugin.zip" .claude-plugin skills README.md icon.png -x '*.DS_Store'
 	@unzip -l "$(DIST)/legendkeeper-plugin.zip"
 
 clean:
