@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"bytes"
 	"encoding/json"
 	"image/png"
 	"os"
@@ -247,9 +248,17 @@ func TestPlugin_X_PLUG_03_Skills(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var p struct{ Name, Version string }
+	var p struct{ Name, Version, Icon string }
 	if err := json.Unmarshal(data, &p); err != nil {
 		t.Fatal(err)
+	}
+	// The plugin shows the extension's icon: plugin/icon.png links to it.
+	want, err := os.ReadFile(filepath.Join(pluginDir, "mcpb", "icon.png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(filepath.Join(pluginDir, filepath.FromSlash(p.Icon))); p.Icon != "./icon.png" || err != nil || !bytes.Equal(got, want) {
+		t.Errorf("plugin icon %q (err %v) is not the extension's icon", p.Icon, err)
 	}
 	if m := readManifest(t); p.Name != "legendkeeper" || p.Version != m.Version {
 		t.Errorf("plugin %+v; its version must equal the extension's %s", p, m.Version)
