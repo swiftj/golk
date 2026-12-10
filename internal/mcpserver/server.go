@@ -75,6 +75,7 @@ func New(cfg Config, d Deps) *mcp.Server {
 	s.addBlockTools(ms, !cfg.ReadOnly)
 	s.addAssetTools(ms, !cfg.ReadOnly)
 	s.addAdminTools(ms, !cfg.ReadOnly)
+	s.addChatTools(ms, !cfg.ReadOnly)
 	s.addPrompts(ms)
 	return ms
 }

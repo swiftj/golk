@@ -130,6 +130,14 @@ var apiCoverage = map[string]opCoverage{
 	"listInvites":  {Tools: []string{"list_invites"}},
 	"revokeInvite": {Tools: []string{"revoke_invite"}},
 
+	// Chat (D-026)
+	"listChatMessages":   {Tools: []string{"read_chat"}, Fields: map[string]string{"cursor": "read_chat.cursor", "limit": "read_chat.limit"}},
+	"getChatUnreadCount": {Tools: []string{"read_chat"}},
+	"sendChatMessage":    {Tools: []string{"send_chat_message"}, Fields: map[string]string{"text": "send_chat_message.text"}},
+	"toggleChatReaction": {Tools: []string{"react_to_chat_message"}, Fields: map[string]string{"emoji": "react_to_chat_message.emoji"}},
+	"deleteChatMessage":  {Tools: []string{"delete_chat_message"}},
+	"markChatRead":       {Tools: []string{"mark_chat_read"}},
+
 	// Search, tags, calendars
 	"search":         {Tools: []string{"search"}, Fields: map[string]string{"q": "search.query", "limit": "search.limit"}},
 	"listTags":       {Tools: []string{"list_tags"}},

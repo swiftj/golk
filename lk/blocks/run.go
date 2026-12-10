@@ -7,8 +7,8 @@ import (
 	"github.com/swiftj/golk/lk/internal/opt"
 )
 
-// Run is one piece of inline text: *Text, *Mention, *Break, or *RawRun for
-// a shape this package does not know.
+// Run is one piece of inline text: *Text, *Mention, *Icon, *Break, or
+// *RawRun for a shape this package does not know.
 //
 // The server normalizes runs on write: a run whose text is empty is dropped,
 // and adjacent runs with identical marks are merged. A page read back is
@@ -114,6 +114,59 @@ func (r *Mention) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// Icon is an inline icon. Name is the identifier the editor's icon picker
+// stores, such as "fas fa-heart"; it is sent as given (DECISIONS.md D-026).
+// An icon adds no plain text.
+type Icon struct {
+	Name      string
+	Color     opt.Optional[string]
+	Highlight opt.Optional[string]
+	extras
+	iconExtra map[string]json.RawMessage
+}
+
+type iconRef struct {
+	Name string `json:"name"`
+	extras
+}
+
+func (r *iconRef) MarshalJSON() ([]byte, error) {
+	type plain iconRef
+	return encodeObject("", (*plain)(r), r.m)
+}
+
+func (r *iconRef) UnmarshalJSON(data []byte) error {
+	type plain iconRef
+	return decodeObject(data, (*plain)(r), &r.extras)
+}
+
+type iconWire struct {
+	Icon      *iconRef             `json:"icon"`
+	Color     opt.Optional[string] `json:"color,omitzero"`
+	Highlight opt.Optional[string] `json:"highlight,omitzero"`
+}
+
+func (*Icon) isRun() {}
+
+func (r *Icon) MarshalJSON() ([]byte, error) {
+	ref := &iconRef{Name: r.Name}
+	ref.m = r.iconExtra
+	return encodeObject("", &iconWire{Icon: ref, Color: r.Color, Highlight: r.Highlight}, r.m)
+}
+
+func (r *Icon) UnmarshalJSON(data []byte) error {
+	var w iconWire
+	var e extras
+	if err := decodeObject(data, &w, &e); err != nil {
+		return err
+	}
+	if w.Icon == nil {
+		return fmt.Errorf("blocks: icon run without an icon")
+	}
+	*r = Icon{Name: w.Icon.Name, Color: w.Color, Highlight: w.Highlight, extras: e, iconExtra: w.Icon.m}
+	return nil
+}
+
 // Break is a line break inside a block's text.
 type Break struct{}
 
@@ -140,8 +193,8 @@ func (rs Runs) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]Run(rs))
 }
 
-// UnmarshalJSON decodes each run by the key it carries: "mention", "break"
-// or "text". Anything else is kept as a *RawRun.
+// UnmarshalJSON decodes each run by the key it carries: "mention", "icon",
+// "break" or "text". Anything else is kept as a *RawRun.
 func (rs *Runs) UnmarshalJSON(data []byte) error {
 	items, err := arrayItems(data)
 	if err != nil {
@@ -168,6 +221,11 @@ func unmarshalRun(data []byte) (Run, error) {
 	case keys["mention"] != nil:
 		r := new(Mention)
 		return r, json.Unmarshal(data, r)
+	case keys["icon"] != nil:
+		r := new(Icon)
+		if err := json.Unmarshal(data, r); err == nil {
+			return r, nil
+		}
 	case keys["break"] != nil:
 		if len(keys) == 1 && string(keys["break"]) == "true" {
 			return &Break{}, nil

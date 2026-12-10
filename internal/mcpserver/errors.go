@@ -48,7 +48,12 @@ func explain(err error) error {
 		for _, fe := range ae.Errors {
 			fmt.Fprintf(&b, "\n- %s: %s", fe.Path, fe.Message)
 		}
-		if h := hint(ae); h != "" {
+		h := hint(ae)
+		var he *hintedError
+		if errors.As(err, &he) && ae.Code == he.code {
+			h = he.hint
+		}
+		if h != "" {
 			fmt.Fprintf(&b, "\nHint: %s", h)
 		}
 		return errors.New(b.String())
@@ -67,6 +72,17 @@ func explain(err error) error {
 	}
 	return err
 }
+
+// hintedError gives an API error of one code a tool-specific hint in place
+// of the generic one.
+type hintedError struct {
+	err  error
+	code lk.ErrorCode
+	hint string
+}
+
+func (e *hintedError) Error() string { return e.err.Error() }
+func (e *hintedError) Unwrap() error { return e.err }
 
 func hint(e *lk.APIError) string {
 	switch e.Code {

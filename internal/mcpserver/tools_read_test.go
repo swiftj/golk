@@ -75,8 +75,9 @@ func TestTools_X_TOOL_02_AnnotationsOnEveryTool(t *testing.T) {
 	}
 	for _, tool := range res.Tools {
 		a := tool.Annotations
-		// Only invite_member reaches outside the project: it emails someone.
-		if a == nil || a.Title == "" || a.OpenWorldHint == nil || *a.OpenWorldHint != (tool.Name == "invite_member") {
+		// Only invite_member and send_chat_message reach people: one emails
+		// someone, the other posts where every member reads it.
+		if a == nil || a.Title == "" || a.OpenWorldHint == nil || *a.OpenWorldHint != (tool.Name == "invite_member" || tool.Name == "send_chat_message") {
 			t.Errorf("%s: annotations %+v", tool.Name, a)
 			continue
 		}

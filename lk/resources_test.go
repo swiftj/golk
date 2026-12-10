@@ -23,6 +23,7 @@ const fullResource = `{
  "iconGlyph":"snowflake","iconColor":"#4caf50","iconShape":"shield","iconSize":"small","rank":"a0V",
  "isHidden":true,"isLocked":true,"isFullWidth":true,"showPropertyBar":true,"imageUrl":"https://x/i.png",
  "banner":{"enabled":true,"url":"https://x/b.png","yPosition":0.5},"permissions":{"MEMBER":2},
+ "cover":{"id":"c1","type":"IMAGE","documentId":"d1","data":{"url":"https://x/c.png","origin":[0.5,0.5],"scale":2}},
  "documents":[{"id":"d1","name":"Main","type":"page","rank":"a0","isHidden":true,"isFullWidth":true,"calendarId":"cal",
    "sources":[{"resourceId":"r2","documentId":"d2"}],
    "mapImage":{"assetId":"a1","url":"https://x/m.png","width":2,"height":1,"bounds":[[-1,0],[0,2]],"tiles":{"urlTemplate":"https://x/{z}/{x}/{y}","maxNativeZoom":1}},
@@ -138,7 +139,7 @@ func TestRes_C_WIRE_07_SpecDriftDetected(t *testing.T) {
 			t.Errorf("%s wire fields changed:\n got: %v\nmapped: %v", name, got, mapped)
 		}
 	}
-	check("Resource", gen.Resource{}, "Aliases", "Banner", "CreatedAt", "Documents", "IconColor", "IconGlyph", "IconShape",
+	check("Resource", gen.Resource{}, "Aliases", "Banner", "Cover", "CreatedAt", "Documents", "IconColor", "IconGlyph", "IconShape",
 		"IconSize", "ID", "ImageURL", "IsFullWidth", "IsHidden", "IsLocked", "Name", "ParentID", "Permissions",
 		"Properties", "Rank", "ShowPropertyBar", "Tags", "UpdatedAt")
 	check("ResourceWithAncestors", gen.ResourceWithAncestors{}, append(fields(gen.Resource{}), "Ancestors")...)

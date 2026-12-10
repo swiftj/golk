@@ -63,7 +63,7 @@ func FuzzDecodeBlocks(f *testing.F) {
 func FuzzDecodeRuns(f *testing.F) {
 	for _, s := range []string{
 		`[{"text":"a","bold":true}]`, `[{"mention":{"resourceId":"r","name":"n"},"color":"#000000"}]`,
-		`[{"break":true}]`, `[{"break":true,"x":1}]`, `[{"mention":null}]`, `[{}]`, `[1,"x",null]`,
+		`[{"break":true}]`, `[{"break":true,"x":1}]`, `[{"icon":{"name":"fas fa-heart"},"color":"#000000"}]`, `[{"icon":{"name":1}}]`, `[{"mention":null}]`, `[{}]`, `[1,"x",null]`,
 	} {
 		f.Add([]byte(s))
 	}

@@ -125,7 +125,7 @@ type ExpandBlock struct {
 	extras
 }
 
-// LayoutBlock is a row of two or three LayoutColumns.
+// LayoutBlock is a row of two to four LayoutColumns.
 type LayoutBlock struct {
 	ID       string `json:"id,omitempty"`
 	Children List   `json:"children"`

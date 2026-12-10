@@ -21,7 +21,7 @@ func seedMarkdown(f *testing.F) {
 	for _, s := range []string{
 		"", "a", ":::secret\nx\n:::\n", ":::secret\nx\n", ":::\n", "::paragraph\n",
 		"> :::secret\n> x\ny\n> :::\n", "- :::secret\n  x\n:::\n", "    :::secret\nx\n    :::\n",
-		"[a]{underline}", "[a]{mention=x}", "[[a]{bold}](u)", "![a](u){fill}", "# T {align=center}",
+		"[a]{underline}", "[a]{mention=x}", `[]{icon="fas fa-heart" color=#000000}`, "[[a]{bold}](u)", "![a](u){fill}", "# T {align=center}",
 		"- [ ] {#t} a\n  - [x] b\n", "| a |\n| --- |\n| b |\n", "```lk-raw\n{\"kind\":\"x\"}\n```\n",
 		":::collection\n- @a\n\n```lk-filter\n{\"type\":\"filter\",\"id\":\"f\",\"filterType\":\"tag\"}\n```\n:::\n",
 		":::keyvalue\n- a :: b {text}\n:::\n", ":::meter mode=bar\n- a :: 1/2 icon=x\n:::\n",
