@@ -37,7 +37,7 @@ type UploadImageIn struct {
 	Name        string   `json:"name" jsonschema:"the asset's name in the library"`
 	Description string   `json:"description,omitempty" jsonschema:"the asset's description"`
 	FolderID    string   `json:"folder_id,omitempty" jsonschema:"an asset folder id; omit for the library root"`
-	BannerFit   string   `json:"banner_fit,omitempty" jsonschema:"reshape the image for a page banner before uploading it: crop (cover a 1920x400 strip, cutting what overhangs around the focus point) or whole (keep all of the image on a 1920x300 strip, filling the sides with a blurred copy). Omit to upload the file unchanged. The file on disk is not modified"`
+	BannerFit   string   `json:"banner_fit,omitempty" jsonschema:"reshape the image for a page banner before uploading it: whole (keep all of the image on a 1920x600 canvas, filling the space beside it with a blurred copy; the usual choice) or crop (cover that canvas, cutting what overhangs around the focus point). Omit to upload the file unchanged. The file on disk is not modified"`
 	FocusX      *float64 `json:"focus_x,omitempty" jsonschema:"with banner_fit crop: the part of the image to keep in view, as a percentage of its width from the left (default 50)"`
 	FocusY      *float64 `json:"focus_y,omitempty" jsonschema:"with banner_fit crop: the part of the image to keep in view, as a percentage of its height from the top (default 50)"`
 }

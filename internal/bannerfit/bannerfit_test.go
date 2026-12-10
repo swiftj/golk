@@ -51,20 +51,20 @@ func TestFit_CanvasSizes(t *testing.T) {
 		wantH  int
 		wantOK bool
 	}{
-		{"16:9 crop", 1920, 1080, Crop, CropHeight, true},
-		{"16:9 whole", 1920, 1080, Whole, WholeHeight, true},
-		{"square crop", 1024, 1024, Crop, CropHeight, true},
-		{"square whole", 1024, 1024, Whole, WholeHeight, true},
-		{"tall crop", 1000, 3000, Crop, CropHeight, true},
-		{"tall whole", 600, 1800, Whole, WholeHeight, true},
-		{"very wide crop", 4000, 400, Crop, CropHeight, true},
-		{"very wide whole", 4000, 400, Whole, WholeHeight, true},
-		{"already the canvas", Width, CropHeight, Crop, CropHeight, true},
-		{"half the canvas", Width / 2, CropHeight / 2, Crop, CropHeight, true},
+		{"16:9 crop", 1920, 1080, Crop, Height, true},
+		{"16:9 whole", 1920, 1080, Whole, Height, true},
+		{"square crop", 1024, 1024, Crop, Height, true},
+		{"square whole", 1024, 1024, Whole, Height, true},
+		{"tall crop", 1000, 3000, Crop, Height, true},
+		{"tall whole", 600, 1800, Whole, Height, true},
+		{"very wide crop", 4000, 400, Crop, Height, true},
+		{"very wide whole", 4000, 400, Whole, Height, true},
+		{"already the canvas", Width, Height, Crop, Height, true},
+		{"half the canvas", Width / 2, Height / 2, Crop, Height, true},
 		{"too narrow to crop", 959, 1000, Crop, 0, false},
-		{"too short to crop", 3000, 199, Crop, 0, false},
+		{"too short to crop", 3000, 299, Crop, 0, false},
 		{"too small whole", 400, 149, Whole, 0, false},
-		{"short but wide whole", 960, 100, Whole, WholeHeight, true},
+		{"short but wide whole", 960, 100, Whole, Height, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out, rep, err := Fit(quadrants(tc.w, tc.h), Options{Mode: tc.mode, FocusX: 50, FocusY: 50})
@@ -102,20 +102,20 @@ func TestFit_Errors(t *testing.T) {
 	}
 }
 
-// A 16:9 source cropped to 4.8:1 keeps its full width and 37.5% of its
+// A tall source cropped to 3.2:1 keeps its full width and a quarter of its
 // height; the focus decides which rows.
 func TestFit_CropFocusAndReport(t *testing.T) {
-	src := quadrants(1920, 1080) // crop keeps 1920x400
+	src := quadrants(1920, 2400) // crop keeps 1920x600
 	for _, tc := range []struct {
 		name            string
 		fy              float64
 		cutTop, cutBot  float64
 		topLeft, botLft color.NRGBA
 	}{
-		{"centre", 50, 31.5, 31.5, red, blue},
-		{"top", 0, 0, 63, red, red},
-		{"bottom", 100, 63, 0, blue, blue},
-		{"upper", 25, 6.5, 56.5, red, red},
+		{"centre", 50, 37.5, 37.5, red, blue},
+		{"top", 0, 0, 75, red, red},
+		{"bottom", 100, 75, 0, blue, blue},
+		{"upper", 25, 12.5, 62.5, red, red},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out, rep, err := Fit(src, Options{Mode: Crop, FocusX: 50, FocusY: tc.fy})
@@ -128,7 +128,7 @@ func TestFit_CropFocusAndReport(t *testing.T) {
 			if got := out.NRGBAAt(10, 10); !near(got, tc.topLeft) {
 				t.Errorf("top-left %v, want %v", got, tc.topLeft)
 			}
-			if got := out.NRGBAAt(10, CropHeight-10); !near(got, tc.botLft) {
+			if got := out.NRGBAAt(10, Height-10); !near(got, tc.botLft) {
 				t.Errorf("bottom-left %v, want %v", got, tc.botLft)
 			}
 			if got := out.NRGBAAt(Width-10, 10); !near(got, map[color.NRGBA]color.NRGBA{red: green, blue: yellow}[tc.topLeft]) {
@@ -142,7 +142,7 @@ func TestFit_CropFocusAndReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.CutLeft != 68 || rep.CutRight != 0 || rep.CutTop != 0 || rep.CutBottom != 0 {
+	if rep.CutLeft != 78.7 || rep.CutRight != 0 || rep.CutTop != 0 || rep.CutBottom != 0 {
 		t.Errorf("cuts %+v", rep)
 	}
 	if got := out.NRGBAAt(10, 10); !near(got, green) {
@@ -161,7 +161,7 @@ func TestFit_WholeKeepsEverything(t *testing.T) {
 	if rep.CutLeft+rep.CutRight+rep.CutTop+rep.CutBottom != 0 {
 		t.Errorf("whole reports cuts: %+v", rep)
 	}
-	if want := image.Rect(693, 0, 1226, 300); rep.Art != want { // 1600x900 at 1/3 scale is 533x300
+	if want := image.Rect(426, 0, 1493, 600); rep.Art != want { // 1600x900 at 2/3 scale is 1067x600
 		t.Fatalf("art %v, want %v", rep.Art, want)
 	}
 	a := rep.Art
@@ -187,8 +187,8 @@ func TestFit_WholeKeepsEverything(t *testing.T) {
 		}
 	}
 	// A source already in the canvas's shape has no fill to draw.
-	_, rep, err = Fit(quadrants(Width*2, WholeHeight*2), Options{Mode: Whole})
-	if err != nil || rep.Art != image.Rect(0, 0, Width, WholeHeight) {
+	_, rep, err = Fit(quadrants(Width*2, Height*2), Options{Mode: Whole})
+	if err != nil || rep.Art != image.Rect(0, 0, Width, Height) {
 		t.Errorf("exact shape: art %v, err %v", rep.Art, err)
 	}
 }

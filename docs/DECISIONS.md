@@ -440,8 +440,10 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
 - **Decisions:**
   - **`y_position` is 0 to 100, default 50 (X-TOOL-12).** The tool had documented 0 to 1 and defaulted to 0.5. That range was a guess, against this project's rule, and it pinned every banner to the top of its image. Values outside 0 to 100 are refused. Banners already stored are left alone.
   - **`upload_image` takes `banner_fit` (X-TOOL-13),** in `internal/bannerfit`:
-    - **`crop`** covers a 1920x400 canvas (4.8:1) around a focus point. A pane up to 1440 pixels wide shows all of it (194 pixels tall at 932 wide), a 1616 pixel pane 89% of its height, and a 1920 pixel pane 75%.
-    - **`whole`** scales the image to fit inside 1920x300 (6.4:1, which a 1920 pixel pane shows at exactly 300 pixels tall) and fills the rest with a blurred, darkened copy, made by shrinking the image to 48 pixels across and enlarging it. Nothing of the art is cut on panes up to 1920 pixels wide. The cost is small art: 16:9 art takes the middle 28% of the banner's width, and the banner is 146 pixels tall on a 932 pixel pane.
+    - **One canvas, 1920x600 (3.2:1),** the banner's shape on a laptop with the sidebar open (about 940x300). That pane shows all of it. A 1243 pixel pane shows 77% of its height, and a 1616 pixel one 59%.
+    - **`whole`** scales the image to fit inside the canvas and fills the rest with a blurred, darkened copy, made by shrinking the image to 48 pixels across and enlarging it. Nothing of the art is cut on the laptop pane. It is the usual choice.
+    - **`crop`** covers the canvas around a focus point, cutting what overhangs.
+    - **Shapes tried first and dropped (2026-12-10):** `crop` at 1920x400 (4.8:1) and `whole` at 1920x300 (6.4:1), chosen for a 1920 pixel pane from calculation. On the owner's 3168x1344 banner the crop kept 49% of the art's height, where the unchanged file shows 75% on a laptop, and the whole-image version left the art a third of the pane's width. No one shape suits every pane: a wider canvas makes the art smaller on a laptop, and a narrower one loses more top and bottom on a large monitor. The owner chose the laptop shape from rendered comparisons.
     - **No more than 2x enlargement.** A smaller source is refused with the size needed.
     - **Output is WebP at quality 90.** The file on disk is not changed.
     - **Animated GIF and WebP are refused,** because fitting keeps one frame.

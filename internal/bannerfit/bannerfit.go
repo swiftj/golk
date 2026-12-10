@@ -28,15 +28,14 @@ const (
 	Whole Mode = "whole"
 )
 
-// The banner canvases, in pixels. LegendKeeper serves a banner at most 1920
-// pixels wide. Crop is 4.8:1: shown whole on a pane up to 1440 pixels wide,
-// and losing a quarter of its height on a 1920 pixel one. Whole is 6.4:1,
-// which a 1920 pixel pane shows at exactly 300 pixels tall, so nothing is cut
-// on any pane up to that width; narrower panes show it shorter.
+// The banner canvas, in pixels. LegendKeeper serves a banner at most 1920
+// pixels wide. The canvas is 3.2:1, the shape of the banner on a laptop
+// with the sidebar open (about 940 by 300), which shows all of it. A wider
+// pane cuts its top and bottom: a 1616 pixel one shows 59% of its height.
+// Wider canvases were tried and made the art too small on a laptop (D-027).
 const (
-	Width       = 1920
-	CropHeight  = 400
-	WholeHeight = 300
+	Width  = 1920
+	Height = 600
 )
 
 // maxEnlarge is how far an image may be scaled up before Fit refuses it.
@@ -79,9 +78,9 @@ type Report struct {
 func Fit(src image.Image, o Options) (*image.NRGBA, Report, error) {
 	switch o.Mode {
 	case Crop:
-		return fit(src, o, Width, CropHeight)
+		return fit(src, o, Width, Height)
 	case Whole:
-		return fit(src, o, Width, WholeHeight)
+		return fit(src, o, Width, Height)
 	}
 	return nil, Report{}, fmt.Errorf("unknown banner fit %q: use %q or %q", o.Mode, Crop, Whole)
 }

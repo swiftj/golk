@@ -125,10 +125,10 @@ Whether a resource's **property sidebar starts open or closed** shows in `get_re
 
 LegendKeeper draws a banner at the page's full width and at most 300 pixels tall. An image that comes out taller loses its top and bottom; its sides are never cut. So a 16:9 image shows only a third of its height on a wide screen, and no setting in the app brings the rest back. The bottom 40% of a banner also fades under the page title, and it is served at most 1920 pixels wide.
 
-- **Upload banner art with `banner_fit`.** `upload_image` with `banner_fit: "crop"` cuts the image to a wide 1920x400 strip around `focus_x` and `focus_y` (percentages of the image; default 50, 50). Point `focus_y` at the subject. Use `dry_run` first to see what would be cut, and tell the user.
-- **Use `banner_fit: "whole"` only when the user wants none of the art lost.** It keeps the whole image in the middle of a 1920x300 strip over a blurred fill, so the art is small: 16:9 art takes about a quarter of the banner's width.
+- **Upload banner art with `banner_fit: "whole"`.** `upload_image` then keeps all of the image on a 1920x600 canvas, the banner's shape on a laptop, and fills the space beside it with a blurred copy. A laptop shows all of it; a large monitor still cuts some of its top and bottom.
+- **Use `banner_fit: "crop"` only when the user asks to fill the banner edge to edge.** It cuts what overhangs the canvas, around `focus_x` and `focus_y` (percentages of the image; default 50, 50). Use `dry_run` first and tell the user what would be cut.
 - **Then set it:** `update_resource` with `banner: {url, y_position: 50}`. `y_position` is a percentage: 0 keeps the top of the image, 100 the bottom. It only matters where the image is cut.
-- **When making new banner art,** compose it wide (about 5:1), with the subject in the upper 60% of the height, and no text in the image.
+- **When making new banner art,** compose it about 3:1, with the subject in the upper 60% of the height, and no text in the image.
 
 ## Other tools
 
