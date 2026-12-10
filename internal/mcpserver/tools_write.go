@@ -98,8 +98,9 @@ func (s *server) addWriteTools(ms *mcp.Server) {
 	addTool(s, ms, &mcp.Tool{
 		Name: "upload_image",
 		Description: "Upload a local JPEG, PNG, GIF or WebP file to the project's asset library and return its URL, for image blocks, properties and banners. " +
-			"For a page banner, pass banner_fit: the banner strip is 300 pixels tall and as wide as the page, far wider than most art, its bottom 40% fades under the page title, " +
-			"and LegendKeeper serves it at most 1920 pixels wide. banner_fit crop cuts the image to that shape around focus_x and focus_y; banner_fit whole keeps all of it over a blurred fill. " +
+			"For a page banner, pass banner_fit: a banner is drawn at the page's full width and at most 300 pixels tall, so art that is not very wide loses its top and bottom " +
+			"(a 16:9 image shows a third of its height on a wide screen). Its bottom 40% also fades under the page title, and LegendKeeper serves it at most 1920 pixels wide. " +
+			"banner_fit crop cuts the image to a wide 1920x400 strip around focus_x and focus_y; banner_fit whole keeps all of it, smaller, on a 1920x300 strip over a blurred fill. " +
 			"Use dry_run to see what would be cut.",
 		Annotations: write("Upload image", false, false),
 	}, func(in UploadImageIn) string { return in.Project }, serial(s, s.uploadImage))

@@ -1,8 +1,10 @@
 // Package bannerfit reshapes an image for LegendKeeper's banner strip.
 //
-// The strip is 300 CSS pixels tall and as wide as the page pane, so it is
-// far wider than most art, and the app scales the image to cover it. The
-// measurements behind the canvas sizes here are in DECISIONS.md D-027.
+// The app draws a banner at the full width of the page pane and at most 300
+// CSS pixels tall. An image that comes out taller than that loses its top
+// and bottom; its sides are never cut. So only an image wide enough for the
+// pane is shown whole, and most art is not. The measurements behind the
+// canvas sizes here are in DECISIONS.md D-027.
 package bannerfit
 
 import (
@@ -27,9 +29,10 @@ const (
 )
 
 // The banner canvases, in pixels. LegendKeeper serves a banner at most 1920
-// pixels wide. Crop is 4.8:1, the middle of the strip shapes measured; Whole
-// is 6.4:1, the strip of a 1920 pixel wide pane, so the art's top and bottom
-// are not cut on any pane up to that width.
+// pixels wide. Crop is 4.8:1: shown whole on a pane up to 1440 pixels wide,
+// and losing a quarter of its height on a 1920 pixel one. Whole is 6.4:1,
+// which a 1920 pixel pane shows at exactly 300 pixels tall, so nothing is cut
+// on any pane up to that width; narrower panes show it shorter.
 const (
 	Width       = 1920
 	CropHeight  = 400
