@@ -1,15 +1,22 @@
 package mcpserver
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"image"
+	"image/gif"
+	_ "image/jpeg" // registers the JPEG decoder for banner fitting
+	_ "image/png"  // registers the PNG decoder for banner fitting
 	"net/http"
 	"os"
 	"slices"
 	"strings"
 
+	"github.com/deepteams/webp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/swiftj/golk/internal/bannerfit"
 	"github.com/swiftj/golk/lk"
 )
 
@@ -26,10 +33,13 @@ var imageTypes = []string{"image/jpeg", "image/jpg", "image/png", "image/gif", "
 type UploadImageIn struct {
 	ProjectArg
 	DryRunArg
-	Path        string `json:"path" jsonschema:"the local image file (JPEG, PNG, GIF or WebP)"`
-	Name        string `json:"name" jsonschema:"the asset's name in the library"`
-	Description string `json:"description,omitempty" jsonschema:"the asset's description"`
-	FolderID    string `json:"folder_id,omitempty" jsonschema:"an asset folder id; omit for the library root"`
+	Path        string   `json:"path" jsonschema:"the local image file (JPEG, PNG, GIF or WebP)"`
+	Name        string   `json:"name" jsonschema:"the asset's name in the library"`
+	Description string   `json:"description,omitempty" jsonschema:"the asset's description"`
+	FolderID    string   `json:"folder_id,omitempty" jsonschema:"an asset folder id; omit for the library root"`
+	BannerFit   string   `json:"banner_fit,omitempty" jsonschema:"reshape the image for a page banner before uploading it: crop (cover a 1920x400 strip, cutting what overhangs around the focus point) or whole (keep all of the image on a 1920x300 strip, filling the sides with a blurred copy). Omit to upload the file unchanged. The file on disk is not modified"`
+	FocusX      *float64 `json:"focus_x,omitempty" jsonschema:"with banner_fit crop: the part of the image to keep in view, as a percentage of its width from the left (default 50)"`
+	FocusY      *float64 `json:"focus_y,omitempty" jsonschema:"with banner_fit crop: the part of the image to keep in view, as a percentage of its height from the top (default 50)"`
 }
 
 // UploadImageOut is upload_image's output.
@@ -41,7 +51,99 @@ type UploadImageOut struct {
 	Height      int    `json:"height,omitempty"`
 	Bytes       int    `json:"bytes"`
 	ContentType string `json:"content_type"`
-	DryRun      bool   `json:"dry_run,omitempty"`
+	// Fitted is set when banner_fit reshaped the image: Bytes and
+	// ContentType then describe the fitted image, not the file.
+	Fitted *bannerfit.Report `json:"fitted,omitempty"`
+	DryRun bool              `json:"dry_run,omitempty"`
+}
+
+// maxFitPixels caps the image banner_fit decodes. Like maxImageBytes it is a
+// memory safety cap of this server, not a LegendKeeper limit.
+const maxFitPixels = 80 << 20
+
+// bannerQuality is the WebP quality a fitted banner is encoded at.
+const bannerQuality = 90
+
+// fitBanner decodes data (of content type ct), fits it to the banner strip
+// and returns it encoded as WebP.
+func fitBanner(data []byte, ct string, in UploadImageIn) ([]byte, bannerfit.Report, error) {
+	var zero bannerfit.Report
+	o := bannerfit.Options{Mode: bannerfit.Mode(in.BannerFit), FocusX: 50, FocusY: 50}
+	if o.Mode != bannerfit.Crop && o.Mode != bannerfit.Whole {
+		return nil, zero, fmt.Errorf("banner_fit is %q or %q, not %q", bannerfit.Crop, bannerfit.Whole, in.BannerFit)
+	}
+	if in.FocusX != nil {
+		o.FocusX = *in.FocusX
+	}
+	if in.FocusY != nil {
+		o.FocusY = *in.FocusY
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, zero, fmt.Errorf("can't read the image to fit it: %w", err)
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > maxFitPixels/cfg.Height {
+		return nil, zero, fmt.Errorf("the image is %dx%d; banner_fit reads at most %d pixels (a memory safety cap of this server)", cfg.Width, cfg.Height, maxFitPixels)
+	}
+	// Fitting keeps one frame, so an animation would silently stop moving.
+	animated := false
+	switch ct {
+	case "image/gif":
+		g, err := gif.DecodeAll(bytes.NewReader(data))
+		if err != nil {
+			return nil, zero, fmt.Errorf("can't read the image to fit it: %w", err)
+		}
+		animated = len(g.Image) > 1
+	case "image/webp":
+		f, err := webp.GetFeatures(bytes.NewReader(data))
+		if err != nil {
+			return nil, zero, fmt.Errorf("can't read the image to fit it: %w", err)
+		}
+		animated = f.HasAnimation
+	}
+	if animated {
+		return nil, zero, errors.New("the image is animated, and banner_fit would keep only its first frame; upload it without banner_fit, or fit a still image")
+	}
+	src, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, zero, fmt.Errorf("can't read the image to fit it: %w", err)
+	}
+	fitted, rep, err := bannerfit.Fit(src, o)
+	if err != nil {
+		return nil, zero, err
+	}
+	var buf bytes.Buffer
+	opts := webp.DefaultOptions()
+	opts.Quality = bannerQuality
+	if err := webp.Encode(&buf, fitted, opts); err != nil {
+		return nil, zero, fmt.Errorf("can't encode the fitted banner: %w", err)
+	}
+	return buf.Bytes(), rep, nil
+}
+
+// fitText says what banner_fit did, for the tool's text output.
+func fitText(r bannerfit.Report) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Fitted for the banner strip (%s, %dx%d) from the %dx%d original: ", r.Mode, r.Width, r.Height, r.SourceWidth, r.SourceHeight)
+	if r.Mode == bannerfit.Whole {
+		fmt.Fprintf(&b, "all of it is kept, %dx%d in the middle, over a blurred fill.", r.Art.Dx(), r.Art.Dy())
+	} else {
+		var cuts []string
+		for _, c := range []struct {
+			pct  float64
+			edge string
+		}{{r.CutTop, "top"}, {r.CutBottom, "bottom"}, {r.CutLeft, "left"}, {r.CutRight, "right"}} {
+			if c.pct > 0 {
+				cuts = append(cuts, fmt.Sprintf("%g%% from the %s", c.pct, c.edge))
+			}
+		}
+		if len(cuts) == 0 {
+			b.WriteString("nothing was cut.")
+		} else {
+			fmt.Fprintf(&b, "cut %s.", strings.Join(cuts, ", "))
+		}
+	}
+	return b.String()
 }
 
 func (s *server) uploadImage(ctx context.Context, c *lk.Client, in UploadImageIn) (toolResult[UploadImageOut], error) {
@@ -72,13 +174,27 @@ func (s *server) uploadImage(ctx context.Context, c *lk.Client, in UploadImageIn
 	if !slices.Contains(imageTypes, ct) {
 		return zero, fmt.Errorf("%s is %s: %w", in.Path, ct, lk.ErrUnsupportedImage)
 	}
+	if in.BannerFit == "" && (in.FocusX != nil || in.FocusY != nil) {
+		return zero, errors.New("focus_x and focus_y only apply with banner_fit")
+	}
 	// Asset names and descriptions can be shown to players.
 	if err := s.check(map[string]any{"name": in.Name, "description": in.Description}); err != nil {
 		return zero, err
 	}
-	out := UploadImageOut{Name: in.Name, Bytes: len(data), ContentType: ct, DryRun: in.DryRun}
+	out := UploadImageOut{Name: in.Name, DryRun: in.DryRun}
+	fitNote := ""
+	if in.BannerFit != "" {
+		fitted, rep, err := fitBanner(data, ct, in)
+		if err != nil {
+			return zero, err
+		}
+		data, ct = fitted, "image/webp"
+		out.Fitted = &rep
+		fitNote = " " + fitText(rep)
+	}
+	out.Bytes, out.ContentType = len(data), ct
 	if in.DryRun {
-		return toolResult[UploadImageOut]{out: out, text: fmt.Sprintf("Dry run: would upload %s (%s, %d bytes) as image %q. Nothing was written.", in.Path, ct, len(data), in.Name)}, nil
+		return toolResult[UploadImageOut]{out: out, text: fmt.Sprintf("Dry run: would upload %s (%s, %d bytes) as image %q.%s Nothing was written.", in.Path, ct, len(data), in.Name, fitNote)}, nil
 	}
 	p := lk.UploadImageParams{Data: data, ContentType: ct, Name: in.Name}
 	if in.Description != "" {
@@ -92,7 +208,11 @@ func (s *server) uploadImage(ctx context.Context, c *lk.Client, in UploadImageIn
 		return zero, err
 	}
 	out.AssetID, out.Name, out.URL, out.Width, out.Height = a.ID, a.Name, a.URL, a.Width, a.Height
-	return toolResult[UploadImageOut]{out: out, text: fmt.Sprintf("Uploaded image %q (asset %s, %dx%d): %s", a.Name, a.ID, a.Width, a.Height, a.URL)}, nil
+	text := fmt.Sprintf("Uploaded image %q (asset %s, %dx%d): %s", a.Name, a.ID, a.Width, a.Height, a.URL)
+	if fitNote != "" {
+		text += "\n" + strings.TrimSpace(fitNote) + " Set it as a banner with banner {url, y_position: 50}."
+	}
+	return toolResult[UploadImageOut]{out: out, text: text}, nil
 }
 
 // maxFolderScan caps how many assets a folder delete's description counts.

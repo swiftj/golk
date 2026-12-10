@@ -96,8 +96,11 @@ func (s *server) addWriteTools(ms *mcp.Server) {
 		Annotations: write("Create document", false, false),
 	}, func(in CreateDocumentIn) string { return in.Project }, serial(s, s.createDocument))
 	addTool(s, ms, &mcp.Tool{
-		Name:        "upload_image",
-		Description: "Upload a local JPEG, PNG, GIF or WebP file to the project's asset library and return its URL, for image blocks and properties.",
+		Name: "upload_image",
+		Description: "Upload a local JPEG, PNG, GIF or WebP file to the project's asset library and return its URL, for image blocks, properties and banners. " +
+			"For a page banner, pass banner_fit: the banner strip is 300 pixels tall and as wide as the page, far wider than most art, its bottom 40% fades under the page title, " +
+			"and LegendKeeper serves it at most 1920 pixels wide. banner_fit crop cuts the image to that shape around focus_x and focus_y; banner_fit whole keeps all of it over a blurred fill. " +
+			"Use dry_run to see what would be cut.",
 		Annotations: write("Upload image", false, false),
 	}, func(in UploadImageIn) string { return in.Project }, serial(s, s.uploadImage))
 	addTool(s, ms, &mcp.Tool{
