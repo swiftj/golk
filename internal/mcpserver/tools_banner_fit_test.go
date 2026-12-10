@@ -126,6 +126,31 @@ func absDiff(a, b uint8) int {
 	return int(b - a)
 }
 
+// The reply names the ideal size when the art is another shape, and not
+// when it already has it.
+func TestUploadImage_X_TOOL_13_SaysTheIdealSize(t *testing.T) {
+	const hint = "Art made at 1920x600 (3.2:1) needs no fill and loses nothing."
+	for _, tc := range []struct {
+		name string
+		w, h int
+		mode string
+		want bool
+	}{
+		{"whole with fill", 1920, 1000, "whole", true},
+		{"crop with cuts", 1920, 1000, "crop", true},
+		{"whole, ideal shape", 1920, 600, "whole", false},
+		{"crop, ideal shape", 3840, 1200, "crop", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			got := wtMustOK(t, h, "upload_image", map[string]any{"path": wtFile(t, "art.png", bfPNG(t, tc.w, tc.h)), "name": "Banner", "banner_fit": tc.mode, "dry_run": true})
+			if strings.Contains(got, hint) != tc.want {
+				t.Errorf("hint present = %v, want %v, in %q", !tc.want, tc.want, got)
+			}
+		})
+	}
+}
+
 // A dry run fits the image and reports it without sending anything.
 func TestUploadImage_X_TOOL_13_DryRunSendsNothing(t *testing.T) {
 	h := newHarness(t)
