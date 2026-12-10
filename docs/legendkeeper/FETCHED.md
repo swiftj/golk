@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Fetch date | 2026-10-23 |
+| Fetch date | 2026-12-10 (`openapi.json`); 2026-10-23 (the three guide pages) |
 | `openapi.json` source | https://www.legendkeeper.com/api/v3/openapi.json |
 | `openapi` (spec dialect) | 3.1.0 |
 | `info.version` | 3.0.0 |
-| `openapi.json` sha256 | `99109f621c18cbc5ae8b069ac301243e9d8c85a83c1903894d90a7a06853942b` |
+| `openapi.json` sha256 | `b8f18cc9c6fe1f8a44568084738da83fec00a854dab8606023dafd9bd289ea6e` |
 | `sdk-guide.md` source | https://www.legendkeeper.com/developers/guide/ |
 | `style-guide.md` source | https://www.legendkeeper.com/developers/style/ |
 | `quickstart.md` source | https://www.legendkeeper.com/developers/quickstart/ |

@@ -407,6 +407,8 @@ type GetResourceOut struct {
 	// read-only: the API rejects writes, so only the app changes it (DECISIONS.md D-024).
 	PropertyBarOpen bool       `json:"property_bar_open"`
 	Banner          *BannerOut `json:"banner,omitempty"`
+	// Cover is read-only: no API write takes it (DECISIONS.md D-026).
+	Cover *CoverOut `json:"cover,omitempty"`
 	// Permissions are access levels by role or user id (0 no access, 1 can
 	// read, 2 can edit, 3 full access, 4 defer to role, 5 inherit).
 	Permissions map[string]int `json:"permissions,omitempty"`
@@ -417,6 +419,16 @@ type BannerOut struct {
 	Enabled   bool    `json:"enabled"`
 	URL       string  `json:"url"`
 	YPosition float64 `json:"y_position"`
+}
+
+// CoverOut is a resource's cover image.
+type CoverOut struct {
+	ID         string    `json:"id"`
+	Type       string    `json:"type"`
+	DocumentID string    `json:"document_id,omitempty"`
+	URL        string    `json:"url"`
+	Origin     []float64 `json:"origin,omitempty"`
+	Scale      *float64  `json:"scale,omitempty"`
 }
 
 func (s *server) getResource(ctx context.Context, c *lk.Client, in GetResourceIn) (toolResult[GetResourceOut], error) {
@@ -463,6 +475,13 @@ func (s *server) getResource(ctx context.Context, c *lk.Client, in GetResourceIn
 	if r.Banner != nil {
 		out.Banner = &BannerOut{Enabled: r.Banner.Enabled, URL: r.Banner.URL, YPosition: r.Banner.YPosition}
 		fmt.Fprintf(&b, "Banner: %s (enabled %t, y %g)\n", r.Banner.URL, r.Banner.Enabled, r.Banner.YPosition)
+	}
+	if cv := r.Cover; cv != nil {
+		out.Cover = &CoverOut{ID: cv.ID, Type: cv.Type, DocumentID: cv.DocumentID, URL: cv.URL, Origin: cv.Origin}
+		if sc, ok := cv.Scale.Get(); ok {
+			out.Cover.Scale = &sc
+		}
+		fmt.Fprintf(&b, "Cover (read-only): %s\n", cv.URL)
 	}
 	if len(r.Permissions) > 0 {
 		out.Permissions = map[string]int{}

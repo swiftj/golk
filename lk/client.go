@@ -73,6 +73,8 @@ type Client struct {
 	Members *MembersService
 	// Invites are the project's pending invites.
 	Invites *InvitesService
+	// Chat is the project chat, which every member reads (DECISIONS.md D-026).
+	Chat *ChatService
 }
 
 // New returns a client that authenticates with apiKey. It never reads the
@@ -137,6 +139,7 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 	c.Boards = &BoardsService{c: c}
 	c.Members = &MembersService{c: c}
 	c.Invites = &InvitesService{c: c}
+	c.Chat = &ChatService{c: c}
 	return c, nil
 }
 

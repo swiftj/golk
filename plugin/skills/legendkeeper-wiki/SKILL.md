@@ -1,6 +1,6 @@
 ---
 name: legendkeeper-wiki
-description: Read and edit a LegendKeeper world wiki through the lk-mcp tools. Use when the user asks to look up, create, update, reorder, reorganise, hide or delete wiki entries (resources), their pages, blocks, tabs, sidebar properties, infoboxes, tags, icons, images or assets in LegendKeeper, manage the project's members and invites, or mentions their campaign wiki, DM notes or spoilers.
+description: Read and edit a LegendKeeper world wiki through the lk-mcp tools. Use when the user asks to look up, create, update, reorder, reorganise, hide or delete wiki entries (resources), their pages, blocks, tabs, sidebar properties, infoboxes, tags, icons, images or assets in LegendKeeper, manage the project's members and invites, read or post in the project chat, or mentions their campaign wiki, DM notes or spoilers.
 ---
 
 # LegendKeeper wiki
@@ -59,7 +59,7 @@ Body Markdown.
 :::
 ```
 
-- Inline extras: `[x]{underline}`, `[x]{color=#EC4899}` and mentions `[Princess Bubblegum]{mention=<resourceId>}`.
+- Inline extras: `[x]{underline}`, `[x]{color=#EC4899}`, mentions `[Princess Bubblegum]{mention=<resourceId>}` and inline icons `[]{icon="fas fa-heart"}`. An inline icon names the icon the way LegendKeeper's icon picker does, with its style prefix: `fas fa-` followed by a name `find_icon` returns, such as `fas fa-dragon`. That's unlike an entry's icon glyph, which is the bare name. The server accepts any name without checking it, so a wrong one just shows nothing.
 - A line that starts with `::` plus a name is a directive. Write `\::` for literal colons, and `\{` for a literal brace.
 - Raw HTML and indented code blocks are errors.
 - An error message names the line and how to fix it. Fix the Markdown rather than dropping content.
@@ -142,3 +142,17 @@ Claude Desktop may ask the user to approve a tool call before it runs. lk-mcp an
 ## Members and invites
 
 `list_members` and `list_invites` show who can read the wiki. `invite_member` emails someone an invite, and `remove_member` and `revoke_invite` take access away. These change who your players are, so **always confirm with the user before inviting, removing or revoking**, and dry run first.
+
+## Project chat
+
+- **Reading:** `read_chat` shows the project chat, newest first. It gives each message's id, author, time and reactions, and how many messages are unread for this key. Pass `cursor` to read older messages.
+- **Who reads it:** every member reads the chat, players included. So treat everything you post as player-visible.
+  - Never post DM-only information.
+  - Show the user the exact text and get their OK before `send_chat_message`.
+  - The spoiler guard checks every message.
+- **Sender:** a message you send shows in the app as sent via the API key, not as the DM.
+- **Other writes:**
+  - `react_to_chat_message` toggles an emoji: calling it again removes the reaction.
+  - `delete_chat_message` needs an admin key; confirm with the user first.
+  - `mark_chat_read` clears this key's unread count only.
+- **When chat is off:** if a chat tool answers `NOT_FOUND` for the whole chat, chat is switched off for the project (LegendKeeper's panelChat feature). Only the app can turn it on.

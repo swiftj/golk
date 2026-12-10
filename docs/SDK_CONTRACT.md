@@ -183,7 +183,7 @@ The spec's `ErrorCode` enum and the guide's table list the same 29 codes (verifi
 
 | ID | Requirement | Source | Phase |
 |---|---|---|---|
-| C-PAGE-01 | Server-paged lists take `limit` and `cursor`: `assets`, `projects`, `resources`, `templates`, `timelines.listEvents`. | G§Pagination | 1 (projects, resources) |
+| C-PAGE-01 | Server-paged lists take `limit` and `cursor`: `assets`, `projects`, `resources`, `templates`, `timelines.listEvents`, and (D-026) `chat.listMessages`. | G§Pagination; S `listChatMessages` | 1 (projects, resources) |
 | C-PAGE-02 | Cursors are opaque: the SDK sends back exactly the `nextCursor` it received, never builds or parses one. | G§Pagination | 1 |
 | C-PAGE-03 | Every list is exposed as an iterator (`iter.Seq2[T, error]`) that yields every item from the current page to the end of the collection, fetching as it goes. | G§Pagination; CLAUDE.md §SDK contract 8 | 1 |
 | C-PAGE-04 | A page exposes its items, `HasMore` and `NextCursor`, plus a manual `Next(ctx)` that fetches the next page and reports done after the last. | G§Pagination | 1 |
@@ -230,6 +230,7 @@ The spec's `ErrorCode` enum and the guide's table list the same 29 codes (verifi
 | C-RES-08 | `Resources.Restore` — `POST .../resources/{id}/restore`. | G§Deleting and restoring | 1 |
 | C-RES-09 | `Projects.List` (paged) and `Projects.Get`. | G§projects | 1 |
 | C-RES-10 | Path parameters are escaped with `url.PathEscape`. | — (defensive; ids are server-validated) | 1 |
+| C-RES-11 | `Resource.Cover` is read from `cover` (`id`, `type`, optional `documentId`, `data.url`, `data.origin`, `data.scale`); nil when absent. No write sends it. | S `Resource` (D-026) | 1 |
 
 ## CONTENT — content rules
 
@@ -290,10 +291,11 @@ All paths are under `/api/v3/projects/{projectId}/resources/{resourceId}/docs`.
 
 | ID | Requirement | Source | Phase |
 |---|---|---|---|
-| C-RUN-01 | `blocks.Run` is a sealed interface: `Text` (text plus the boolean marks `bold, italic, underline, strike, code, sub, sup` and optional `link`, `color`, `highlight`), `Mention` (`resourceId`, optional `documentId`, `text`, read-only `name`) and `Break` (`{"break":true}`). | G§Runs and marks; S `Run` | 2a |
-| C-RUN-02 | Decoding picks the variant by key (`mention`, `break`, else `text`). A run matching none decodes to a raw run that is preserved. Encoding sends a mark only when it's true. | S `Run`; CLAUDE.md §Block model | 2a |
+| C-RUN-01 | `blocks.Run` is a sealed interface: `Text` (text plus the boolean marks `bold, italic, underline, strike, code, sub, sup` and optional `link`, `color`, `highlight`), `Mention` (`resourceId`, optional `documentId`, `text`, read-only `name`), `Icon` (`icon.name`, optional `color`, `highlight`; D-026) and `Break` (`{"break":true}`). | G§Runs and marks; S `Run` | 2a |
+| C-RUN-02 | Decoding picks the variant by key (`mention`, `icon`, `break`, else `text`). A run matching none decodes to a raw run that is preserved. Encoding sends a mark only when it's true. | S `Run`; CLAUDE.md §Block model | 2a |
 | C-RUN-03 | Run helpers follow the guide: `Mono` clears every other mark and later marks skip a mono run; `Sub` clears `sup` and vice versa; `Color`/`Highlight` also apply to mentions and skip mono runs; helpers nest. | G§Runs and marks | 2a |
 | C-RUN-04 | A mention reads (in `PlainText`) as its `text` label, or else its resource's `name`. ⚠ A-24 governs whether `name` is sent back. | G§The block model | 2a |
+| C-RUN-05 | An `Icon` run contributes no plain text, keeps unknown fields (outer and inside `icon`) and encodes back byte-for-byte. | S `Run` (D-026) | 2a |
 
 ## BUILD — builders
 
@@ -374,6 +376,7 @@ The format is ours, not LegendKeeper's ([`LK_MARKDOWN.md`](LK_MARKDOWN.md), cite
 | M-INL-01 | Text is escaped so it round-trips verbatim, including whitespace at a line edge and at a mark's edge (kept inside the mark, written as a span flag). | M§2.2 | 2b |
 | M-INL-02 | Marks render in a fixed order: link, bold, italic, strike, span, code. | M§2.2 | 2b |
 | M-INL-03 | An unknown span attribute or inline HTML is an error. | M§2.2 | 2b |
+| M-INL-04 | An inline icon renders as `[]{icon="name"}` with optional `color=` and `highlight=`; it parses back to the same run, and inside a link or other marks it is an error. | M§2.2 (D-026) | 2b |
 | M-DIR-01 | Directive attribute names are the spec's JSON field names; values are bare tokens or quoted strings; a bare flag means `true`. | M§2.3 | 2b |
 | M-DIR-02 | Every optional field can be written as an attribute; a field not written is unset. | M§2.3 | 2b |
 | M-DIR-03 | Key-value rows, meter items and resource items use the `- key :: value`, `- name :: current/max`, `- @resourceId` item forms. | M§2.3 | 2b |
@@ -439,6 +442,16 @@ Paths are under `…/docs/{d}` as above. Every board write takes `IfMatch`, is a
 | C-MEM-03 | `Members.Remove`: `DELETE …/members/{userId}`. | S `removeMember` | 7 |
 | C-INV-01 | `Invites.List`: `GET …/invites`, one page, with `email`, `role`, `createdAt`, `expiresAt` (UTC). | S `listInvites` | 7 |
 | C-INV-02 | `Invites.Revoke`: `DELETE …/invites/{inviteId}`. | S `revokeInvite` | 7 |
+
+## CHAT — project chat (D-026)
+
+| ID | Requirement | Source | Phase |
+|---|---|---|---|
+| C-CHAT-01 | `Chat.List`: `GET …/chat/messages`, server-paged with `limit` and `cursor`, newest first; each message has `id`, `text`, `userId`, `createdAt` (UTC), `reactions` and `apiKey` (`name` null when the key was deleted). | S `listChatMessages` | 7 |
+| C-CHAT-02 | `Chat.Send`: `POST …/chat/messages` with `{text}` and an `Idempotency-Key` reused on retry. | S `sendChatMessage` | 7 |
+| C-CHAT-03 | `Chat.Delete`: `DELETE …/chat/messages/{messageId}`. | S `deleteChatMessage` | 7 |
+| C-CHAT-04 | `Chat.ToggleReaction`: `POST …/chat/messages/{messageId}/reactions` with `{emoji}`; returns the message's full reaction list. | S `toggleChatReaction` | 7 |
+| C-CHAT-05 | `Chat.Unread`: `GET …/chat/unread` returns `count`; `Chat.MarkRead`: `POST …/chat/read` with no body. | S `getChatUnreadCount`, `markChatRead` | 7 |
 ## MCP — lk-mcp server (`internal/mcpserver`, `cmd/lk-mcp`)
 
 From CLAUDE.md §MCP server rules and the approved Phase 3 plan (DECISIONS.md D-011, D-012). IDs are `X-<AREA>-NN` and follow the same rules as `C-` IDs.
@@ -458,6 +471,8 @@ From CLAUDE.md §MCP server rules and the approved Phase 3 plan (DECISIONS.md D-
 | X-TOOL-07 | `upload_image` reads a local file, refuses types the API doesn't accept before any request, and returns the asset id and URL. A dry run reads and checks the file but sends nothing. | Plan §Tools; C-ASSET-08 | 3 |
 | X-TOOL-08 | `delete_resource`'s dry run reports the resource, its documents and its children; with live children it needs `cascade`. `restore_resource` undoes a delete. Document tools create, rename, hide and unhide documents. | Plan §Tools | 3 |
 | X-TOOL-09 | `auto_link` turns plain-text occurrences of other entries' names and aliases on one page into mention runs (case-sensitive, whole word, longest name first; first occurrence only unless `every_occurrence`). It never links the page's own entry, a name several entries share, or a hidden entry from a visible page, and leaves code, link, formatted and unmodelled runs alone. It writes once through `ReplaceBlocks` with `If-Match` on the version it read, and sends nothing when there is nothing to link. | DECISIONS.md D-025 | 3 |
+| X-TOOL-10 | `send_chat_message` always runs the spoiler guard on its text, because every member reads chat; a refused or `dry_run` call sends no chat request. | D-026 | 7 |
+| X-TOOL-11 | A chat tool's 404 says chat may be off for the project (the `panelChat` feature) or the message may not exist. | S chat routes (D-026) | 7 |
 | X-RO-01 | With `LK_MCP_READ_ONLY=true` no write tool is registered: `tools/list` shows only read tools and calling a write tool fails. | CLAUDE.md §MCP Modes | 3 |
 | X-GUARD-01 | Terms load from `LK_MCP_GUARD_FILE`: UTF-8, one term per line, `#` comments and blank lines skipped, lines trimmed. The file is re-read when it changes. A missing, unreadable or invalid file, a file with no terms, or one that changes while it is read makes every write fail; nothing is sent. | CLAUDE.md §Spoiler guard; D-011 | 3 |
 | X-GUARD-02 | A term matches case-insensitively (Unicode simple folding) as whole words within one string; the words of a multi-word term match across any run of whitespace. | D-012 | 3 |

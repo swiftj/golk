@@ -71,6 +71,10 @@ func runsOK(rs blocks.Runs, x ictx) bool {
 			if !textOK(v.Label.Or("")) || !textOK(v.Name.Or("")) {
 				return false
 			}
+		case *blocks.Icon:
+			if v.Name == "" || !textOK(v.Name) {
+				return false
+			}
 		case *blocks.Break:
 			if x.heading || x.cell || i == len(rs)-1 {
 				return false
@@ -277,6 +281,16 @@ func (e *emitter) leaf(r blocks.Run) {
 			e.toks = append(e.toks, tok{tText, text})
 		}
 		e.mark("]{" + w.String() + "}")
+	case *blocks.Icon:
+		w := newAttrW()
+		w.str("icon", v.Name)
+		w.optStr("color", v.Color)
+		w.optStr("highlight", v.Highlight)
+		if !w.ok {
+			e.ok = false
+			return
+		}
+		e.mark("[]{" + w.String() + "}")
 	}
 }
 
@@ -653,6 +667,17 @@ func (c *conv) inline(n ast.Node, m marks, out *blocks.Runs, depth int) error {
 				*out = append(*out, r)
 				continue
 			}
+			if _, ok := findAttr(v.attrs, "icon"); ok {
+				if m.marked {
+					return c.errf(nodePos(v), "an icon can't be inside a link or other marks; give it color= or highlight= itself")
+				}
+				r, err := c.icon(v)
+				if err != nil {
+					return err
+				}
+				*out = append(*out, r)
+				continue
+			}
 			if err := c.spanMarks(v, &mm); err != nil {
 				return err
 			}
@@ -812,6 +837,33 @@ func (c *conv) mention(v *spanNode) (blocks.Run, error) {
 		return nil, err
 	}
 	return m, a.done()
+}
+
+// icon parses an inline icon, []{icon="fas fa-heart"} (D-026). Its
+// brackets hold nothing: an icon has no text.
+func (c *conv) icon(v *spanNode) (blocks.Run, error) {
+	pos := nodePos(v)
+	if v.FirstChild() != nil {
+		return nil, c.errf(pos, "an icon has no text: write []{icon=\"name\"}")
+	}
+	a, err := c.attrReader(v.attrs, pos, "icon")
+	if err != nil {
+		return nil, err
+	}
+	r := &blocks.Icon{}
+	if r.Name, err = a.reqStr("icon"); err != nil {
+		return nil, err
+	}
+	if r.Name == "" {
+		return nil, c.errf(pos, "icon: the name can't be empty")
+	}
+	if r.Color, err = a.str("color"); err != nil {
+		return nil, err
+	}
+	if r.Highlight, err = a.str("highlight"); err != nil {
+		return nil, err
+	}
+	return r, a.done()
 }
 
 // footnoteCheck rejects a footnote reference "[^" (M-SAFE-03).

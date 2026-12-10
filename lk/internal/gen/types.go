@@ -43,6 +43,7 @@ var (
 	OpDeleteBlockRow             = Op{ID: "deleteBlockRow", Method: "DELETE", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks/{blockId}/rows/{rowId}"}
 	OpDeleteBoardShapes          = Op{ID: "deleteBoardShapes", Method: "POST", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/board/shapes/delete"}
 	OpDeleteCalendar             = Op{ID: "deleteCalendar", Method: "DELETE", Path: "/api/v3/projects/{projectId}/calendars/{calendarId}"}
+	OpDeleteChatMessage          = Op{ID: "deleteChatMessage", Method: "DELETE", Path: "/api/v3/projects/{projectId}/chat/messages/{messageId}"}
 	OpDeleteDocument             = Op{ID: "deleteDocument", Method: "DELETE", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}"}
 	OpDeleteEvent                = Op{ID: "deleteEvent", Method: "DELETE", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/events/{eventId}"}
 	OpDeleteFeature              = Op{ID: "deleteFeature", Method: "DELETE", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/features/{featureId}"}
@@ -54,6 +55,7 @@ var (
 	OpGetBlock                   = Op{ID: "getBlock", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks/{blockId}"}
 	OpGetBlockProperty           = Op{ID: "getBlockProperty", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks/{blockId}/properties/{propertyId}"}
 	OpGetBoardContent            = Op{ID: "getBoardContent", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/board"}
+	OpGetChatUnreadCount         = Op{ID: "getChatUnreadCount", Method: "GET", Path: "/api/v3/projects/{projectId}/chat/unread"}
 	OpGetDocument                = Op{ID: "getDocument", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}"}
 	OpGetDocumentBlocks          = Op{ID: "getDocumentBlocks", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks"}
 	OpGetEvent                   = Op{ID: "getEvent", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/events/{eventId}"}
@@ -70,6 +72,7 @@ var (
 	OpListBlockRows              = Op{ID: "listBlockRows", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks/{blockId}/rows"}
 	OpListBoardShapes            = Op{ID: "listBoardShapes", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/board/shapes"}
 	OpListCalendars              = Op{ID: "listCalendars", Method: "GET", Path: "/api/v3/projects/{projectId}/calendars"}
+	OpListChatMessages           = Op{ID: "listChatMessages", Method: "GET", Path: "/api/v3/projects/{projectId}/chat/messages"}
 	OpListDocuments              = Op{ID: "listDocuments", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs"}
 	OpListEvents                 = Op{ID: "listEvents", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/events"}
 	OpListFeatures               = Op{ID: "listFeatures", Method: "GET", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/features"}
@@ -82,6 +85,7 @@ var (
 	OpListResources              = Op{ID: "listResources", Method: "GET", Path: "/api/v3/projects/{projectId}/resources"}
 	OpListTags                   = Op{ID: "listTags", Method: "GET", Path: "/api/v3/projects/{projectId}/tags"}
 	OpListTemplates              = Op{ID: "listTemplates", Method: "GET", Path: "/api/v3/projects/{projectId}/templates"}
+	OpMarkChatRead               = Op{ID: "markChatRead", Method: "POST", Path: "/api/v3/projects/{projectId}/chat/read"}
 	OpMoveBlock                  = Op{ID: "moveBlock", Method: "POST", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks/{blockId}/move"}
 	OpMoveResource               = Op{ID: "moveResource", Method: "POST", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/move"}
 	OpRemoveMember               = Op{ID: "removeMember", Method: "DELETE", Path: "/api/v3/projects/{projectId}/members/{userId}"}
@@ -93,6 +97,8 @@ var (
 	OpRevokeInvite               = Op{ID: "revokeInvite", Method: "DELETE", Path: "/api/v3/projects/{projectId}/invites/{inviteId}"}
 	OpSaveResourceAsTemplate     = Op{ID: "saveResourceAsTemplate", Method: "POST", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/save-as-template"}
 	OpSearch                     = Op{ID: "search", Method: "GET", Path: "/api/v3/projects/{projectId}/search"}
+	OpSendChatMessage            = Op{ID: "sendChatMessage", Method: "POST", Path: "/api/v3/projects/{projectId}/chat/messages"}
+	OpToggleChatReaction         = Op{ID: "toggleChatReaction", Method: "POST", Path: "/api/v3/projects/{projectId}/chat/messages/{messageId}/reactions"}
 	OpUpdateAsset                = Op{ID: "updateAsset", Method: "PATCH", Path: "/api/v3/projects/{projectId}/assets/{assetId}"}
 	OpUpdateBlock                = Op{ID: "updateBlock", Method: "PATCH", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks/{blockId}"}
 	OpUpdateBlockProperty        = Op{ID: "updateBlockProperty", Method: "PATCH", Path: "/api/v3/projects/{projectId}/resources/{resourceId}/docs/{documentId}/blocks/{blockId}/properties/{propertyId}"}
@@ -945,6 +951,42 @@ const (
 	CalloutBlockToneError   CalloutBlockTone = "error"
 	CalloutBlockToneCustom  CalloutBlockTone = "custom"
 )
+
+type ChatMessage struct {
+	// APIKey The API key the message was sent with, or null for a message a member sent from the app.
+	// `userId` is the member who created the key.
+	APIKey opt.Nullable[ChatMessageAPIKey] `json:"apiKey,omitzero"`
+	// CreatedAt ISO 8601 date-time in UTC, ending in `Z`.
+	CreatedAt opt.Optional[time.Time] `json:"createdAt,omitzero"`
+	ID        string                  `json:"id"`
+	// Reactions One entry per emoji reacted with, each with the members who reacted.
+	Reactions opt.Optional[[]ChatReaction] `json:"reactions,omitzero"`
+	Text      opt.Optional[string]         `json:"text,omitzero"`
+	UserID    opt.Optional[string]         `json:"userId,omitzero"`
+}
+
+// ChatMessageAPIKey The API key the message was sent with, or null for a message a member sent from
+// the app. `userId` is the member who created the key.
+type ChatMessageAPIKey struct {
+	// Name The API key's name, or null when the key has been deleted.
+	Name opt.Nullable[string] `json:"name,omitzero"`
+}
+
+type ChatMessageList struct {
+	Data []ChatMessage `json:"data"`
+	// HasMore True when more items exist beyond this page.
+	HasMore opt.Optional[bool] `json:"hasMore,omitzero"`
+	// NextCursor Cursor for the next page, or null.
+	NextCursor opt.Nullable[string] `json:"nextCursor,omitzero"`
+}
+
+type ChatReaction struct {
+	// Count How many members reacted with this emoji.
+	Count int64  `json:"count"`
+	Emoji string `json:"emoji"`
+	// UserIDs The members who reacted with this emoji.
+	UserIDs []string `json:"userIds"`
+}
 
 type CodeBlock struct {
 	ID       opt.Optional[string] `json:"id,omitzero"`
@@ -2288,7 +2330,7 @@ type LaneUpdateParamsStyle struct {
 	Opacity  opt.Optional[float64] `json:"opacity,omitzero"`
 }
 
-// LayoutBlock A row of two or three `layoutColumn` blocks. Each column's `width` is a percentage of
+// LayoutBlock A row of two to four `layoutColumn` blocks. Each column's `width` is a percentage of
 // the row.
 type LayoutBlock struct {
 	Children []Block              `json:"children"`
@@ -2809,6 +2851,11 @@ const (
 	QuoteBlockKindQuote QuoteBlockKind = "quote"
 )
 
+type ReactionResult struct {
+	MessageID string         `json:"messageId"`
+	Reactions []ChatReaction `json:"reactions"`
+}
+
 // Resource A resource. `properties` are its sidebar properties as PropertyBlocks. `iconSize` is
 // absent when `iconShape` is `none`, and both are absent when no shape is stored; the app then
 // draws a medium `pin`. A shape stored by the app in an older format reads as the app draws it: a
@@ -2817,6 +2864,7 @@ const (
 type Resource struct {
 	Aliases []string                     `json:"aliases"`
 	Banner  opt.Optional[ResourceBanner] `json:"banner,omitzero"`
+	Cover   opt.Optional[ResourceCover]  `json:"cover,omitzero"`
 	// CreatedAt ISO 8601 date-time in UTC, ending in `Z`.
 	CreatedAt opt.Optional[time.Time] `json:"createdAt,omitzero"`
 	Documents []Document              `json:"documents"`
@@ -2924,6 +2972,25 @@ type ResourceCollectionPropertyKind string
 
 const (
 	ResourceCollectionPropertyKindResourceCollection ResourceCollectionPropertyKind = "resourceCollection"
+)
+
+type ResourceCover struct {
+	Data       ResourceCoverData    `json:"data"`
+	DocumentID opt.Optional[string] `json:"documentId,omitzero"`
+	ID         string               `json:"id"`
+	Type       ResourceCoverType    `json:"type"`
+}
+
+type ResourceCoverData struct {
+	Origin opt.Optional[[]float64] `json:"origin,omitzero"`
+	Scale  opt.Optional[float64]   `json:"scale,omitzero"`
+	URL    string                  `json:"url"`
+}
+
+type ResourceCoverType string
+
+const (
+	ResourceCoverTypeIMAGE ResourceCoverType = "IMAGE"
 )
 
 type ResourceCreateParams struct {
@@ -3324,6 +3391,7 @@ type ResourceWithAncestors struct {
 	// root resource. Every ancestor of a resource the caller can read is readable by the caller.
 	Ancestors []ResourceAncestor                        `json:"ancestors"`
 	Banner    opt.Optional[ResourceWithAncestorsBanner] `json:"banner,omitzero"`
+	Cover     opt.Optional[ResourceWithAncestorsCover]  `json:"cover,omitzero"`
 	// CreatedAt ISO 8601 date-time in UTC, ending in `Z`.
 	CreatedAt opt.Optional[time.Time] `json:"createdAt,omitzero"`
 	Documents []Document              `json:"documents"`
@@ -3356,6 +3424,25 @@ type ResourceWithAncestorsBanner struct {
 	URL       string  `json:"url"`
 	YPosition float64 `json:"yPosition"`
 }
+
+type ResourceWithAncestorsCover struct {
+	Data       ResourceWithAncestorsCoverData `json:"data"`
+	DocumentID opt.Optional[string]           `json:"documentId,omitzero"`
+	ID         string                         `json:"id"`
+	Type       ResourceWithAncestorsCoverType `json:"type"`
+}
+
+type ResourceWithAncestorsCoverData struct {
+	Origin opt.Optional[[]float64] `json:"origin,omitzero"`
+	Scale  opt.Optional[float64]   `json:"scale,omitzero"`
+	URL    string                  `json:"url"`
+}
+
+type ResourceWithAncestorsCoverType string
+
+const (
+	ResourceWithAncestorsCoverTypeIMAGE ResourceWithAncestorsCoverType = "IMAGE"
+)
 
 // ResourceWithAncestorsIconShape The shape drawn behind the glyph on a map pin, or `none` for the
 // glyph alone.
@@ -3428,12 +3515,13 @@ const (
 	RuleBlockKindRule RuleBlockKind = "rule"
 )
 
-// Run A text run with optional marks, a mention, or a line break. Text and mention runs take
-// `color` and `highlight`, each a `#RRGGBB` color. A run with `code: true` carries no other mark,
-// color or highlight, and a run carries at most one of `sub` and `sup`. Runs are normalized on
-// write: a run whose `text` is empty is dropped, and adjacent runs carrying identical marks are
-// merged into one. A mention's `text` is an optional label. `name` is the resource's current name;
-// it is read-only.
+// Run A text run with optional marks, a mention, an inline icon, or a line break. Text, mention and
+// icon runs take `color` and `highlight`, each a `#RRGGBB` color. A run with `code: true` carries
+// no other mark, color or highlight, and a run carries at most one of `sub` and `sup`. Runs are
+// normalized on write: a run whose `text` is empty is dropped, and adjacent runs carrying identical
+// marks are merged into one. A mention's `text` is an optional label. `name` is the resource's
+// current name; it is read-only. An icon's `name` is the icon identifier the editor's icon picker
+// stores, such as `fas fa-heart`; an icon contributes no plain text.
 type Run = json.RawMessage
 
 type SearchHighlight struct {
@@ -3532,6 +3620,10 @@ type SecretBlockKind string
 const (
 	SecretBlockKindSecret SecretBlockKind = "secret"
 )
+
+type SendMessageParams struct {
+	Text string `json:"text"`
+}
 
 type TableBlock struct {
 	Children []Block              `json:"children"`
@@ -3660,6 +3752,14 @@ type TimelineSource struct {
 	DocumentID string `json:"documentId"`
 	// ResourceID The resource that holds the source timeline.
 	ResourceID string `json:"resourceId"`
+}
+
+type ToggleReactionParams struct {
+	Emoji string `json:"emoji"`
+}
+
+type UnreadCount struct {
+	Count float64 `json:"count"`
 }
 
 type UnsupportedBlock struct {

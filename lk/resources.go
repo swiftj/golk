@@ -85,6 +85,19 @@ type Banner struct {
 	YPosition float64
 }
 
+// Cover is a resource's cover image. It is read-only: no create or update
+// request takes it (DECISIONS.md D-026). DocumentID is empty when the server
+// sends none; Origin and Scale are as the server sends them.
+type Cover struct {
+	ID         string
+	Type       string
+	DocumentID string
+	URL        string
+	Origin     []float64
+	// Scale is unset when the server sends none.
+	Scale Optional[float64]
+}
+
 // Document is a document of a resource, without its content.
 type Document struct {
 	ID          string
@@ -145,7 +158,9 @@ type Resource struct {
 	ShowPropertyBar bool
 	ImageURL        string
 	// Banner is nil when the resource has none.
-	Banner      *Banner
+	Banner *Banner
+	// Cover is nil when the resource has none. It is read-only.
+	Cover       *Cover
 	Permissions map[string]PermissionLevel
 	Documents   []Document
 	// Properties are the sidebar properties, sorted by rank.
@@ -238,6 +253,10 @@ func (s *ResourcesService) Get(ctx context.Context, id string, opts ...CallOptio
 	})
 	if b, ok := w.Banner.Get(); ok {
 		r.Banner = &Banner{Enabled: b.Enabled, URL: b.URL, YPosition: b.YPosition}
+	}
+	if c, ok := w.Cover.Get(); ok {
+		r.Cover = &Cover{ID: c.ID, Type: string(c.Type), DocumentID: c.DocumentID.Or(""), URL: c.Data.URL,
+			Origin: c.Data.Origin.Or(nil), Scale: Optional[float64](c.Data.Scale)}
 	}
 	for _, a := range w.Ancestors {
 		r.Ancestors = append(r.Ancestors, ResourceAncestor{ID: a.ID, Name: a.Name})
@@ -504,6 +523,10 @@ func resourceFromWire(w gen.Resource) Resource {
 	}
 	if b, ok := w.Banner.Get(); ok {
 		r.Banner = &Banner{Enabled: b.Enabled, URL: b.URL, YPosition: b.YPosition}
+	}
+	if c, ok := w.Cover.Get(); ok {
+		r.Cover = &Cover{ID: c.ID, Type: string(c.Type), DocumentID: c.DocumentID.Or(""), URL: c.Data.URL,
+			Origin: c.Data.Origin.Or(nil), Scale: Optional[float64](c.Data.Scale)}
 	}
 	if w.Permissions != nil {
 		r.Permissions = make(map[string]PermissionLevel, len(w.Permissions))

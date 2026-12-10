@@ -403,3 +403,23 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
   - **No hidden targets on a visible page,** because the link would reveal that the entry exists. Secret blocks are linked like the rest of the page, so on a visible page they still never link to a hidden entry. That rule is stricter than it needs to be, but it is simple.
   - **Only unformatted text runs.** A mention run carries only color and highlight, so a name in bold, italic, underline, strike, sub or sup text is counted and reported, not linked. Code runs, runs with a link and runs with unmodelled fields are left alone. Headings are linked only with `include_headings`, and infoboxes not at all.
   - **A new mention gets a label** only when the matched text differs from the entry's name (an alias). It also carries the read-only `name`, which the server accepts and ignores (D-009), so the page's plain text is unchanged. A fuzz test checks this.
+
+## D-026 — Spec refresh of 2026-12-10: chat, inline icons, cover, four-column layouts
+
+- **What changed:** the served `openapi.json` changed without a new `info.version` (still 3.0.0). The guide pages say nothing about these additions, so the spec is the only source.
+  - **Project chat:** six operations tagged `Chat`, added to `GEN_TAGS`. Every chat route answers 404 `NOT_FOUND` while the project's `panelChat` feature is off. A message sent with an API key carries `apiKey.name` and shows in the app as sent via that key.
+  - **Inline icon runs:** `{"icon":{"name":…},"color"?,"highlight"?}`, allowed wherever runs are. An icon adds no plain text. Its `name` is "the icon identifier the editor's icon picker stores, such as `fas fa-heart`". That's not the bare glyph form resource icons take (D-022), so icon names are passed through unchanged.
+  - **`Resource.cover`:** read-only, listed on `Resource` and `ResourceWithAncestors` but on no create or update body.
+  - **Layouts:** a layout row takes two to four columns, up from two or three.
+- **Decisions:**
+  - **Pagination:** `listChatMessages` is a new server-paged list (C-PAGE-01).
+  - **Chat and the spoiler guard:** every member, players included, reads chat, so `send_chat_message` always runs the guard, and the wiki skill tells Claude to ask before posting.
+  - **Markdown:** an icon is written `[]{icon="fas fa-heart"}`, like an empty mention. A block holding an icon is no longer `lk-raw`.
+  - **Not tools of their own:** `getChatUnreadCount` is folded into `read_chat`. `markChatRead` is its own write tool, because it changes the key's read cursor.
+- **Observed (2026-12-10, `TestProbe8_*`, sandbox):**
+  - **Icon names:** the server stores any icon name verbatim and never rejects one. It accepted `fas fa-heart`, `far fa-star`, `heart`, `fa-heart`, `fa-solid fa-crown` and a made-up `fas fa-not-a-real-icon`. So nothing protects a wrong name, and the skill tells Claude to write `fas fa-<name>`, using a name `find_icon` returns.
+  - **Cover:** a new resource reads with no `cover`.
+  - **Chat** is on for the sandbox.
+    - Sending returns the message with `apiKey.name` (the key's name) and `userId` (the key's creator).
+    - A second reaction with the same emoji removes it and returns `[]`.
+    - Deleting a message twice answers 409 `ALREADY_DELETED`.

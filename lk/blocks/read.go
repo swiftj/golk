@@ -92,7 +92,8 @@ func collectText(l List, lines *[]string) {
 }
 
 // RunsText is the plain text of runs: text as is, a line break as "\n", and
-// a mention as its label or else its resource's name.
+// a mention as its label or else its resource's name, and an icon as
+// nothing.
 func RunsText(rs Runs) string {
 	var b strings.Builder
 	for _, r := range rs {

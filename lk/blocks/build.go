@@ -178,7 +178,7 @@ func Expand(title string, content ...any) *ExpandBlock {
 	return &ExpandBlock{Title: title, Children: children(content...)}
 }
 
-// Layout is a row of two or three layout columns.
+// Layout is a row of two to four layout columns.
 func Layout(first, second *LayoutColumnBlock, third ...*LayoutColumnBlock) *LayoutBlock {
 	l := &LayoutBlock{Children: List{first, second}}
 	for _, c := range third {
@@ -429,10 +429,10 @@ func Mono(text ...any) Runs {
 	return out
 }
 
-// Color is text, and mentions, in a #RRGGBB color. It skips mono runs.
+// Color is text, mentions and icons in a #RRGGBB color. It skips mono runs.
 func Color(hex string, text ...any) Runs { return paint(text, hex, false) }
 
-// Highlight is text, and mentions, with a #RRGGBB highlight behind it. It
+// Highlight is text, mentions and icons with a #RRGGBB highlight behind it. It
 // skips mono runs.
 func Highlight(hex string, text ...any) Runs { return paint(text, hex, true) }
 
@@ -457,6 +457,10 @@ func paint(text []any, hex string, highlight bool) Runs {
 			c := *v
 			set(&c.Color, &c.Highlight)
 			out[i] = &c
+		case *Icon:
+			c := *v
+			set(&c.Color, &c.Highlight)
+			out[i] = &c
 		}
 	}
 	return out
@@ -472,6 +476,10 @@ func MentionOf(resourceID, label string) Runs {
 	}
 	return Runs{m}
 }
+
+// InlineIcon is an inline icon named as the editor's icon picker names it,
+// such as "fas fa-heart".
+func InlineIcon(name string) Runs { return Runs{&Icon{Name: name}} }
 
 // BR is a line break.
 func BR() Run { return &Break{} }

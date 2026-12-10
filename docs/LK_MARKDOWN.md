@@ -82,10 +82,12 @@ Only these goldmark extensions are on: tables, strikethrough and task lists. Lin
 | line break | backslash at line end (`\` + newline) |
 | mention without a label | `[Princess Bubblegum]{mention=pb1}`. The text is the read-only `name`. Parse sets `name` from it when it isn't empty; the server ignores an echoed name ([DECISIONS.md](DECISIONS.md) D-009, A-24), and this keeps the rendering of a parsed mention equal to the base mention's. A mention with no name is `[]{mention=pb1}`, and one with an empty name `[]{mention=pb1 name=""}`. |
 | mention with a label | `[PB]{mention=pb1 label}`; add `doc=d1` for `documentId`. A labelled mention whose `name` is set also writes `name="…"`. |
+| inline icon | `[]{icon="fas fa-heart"}`, with optional `color=` and `highlight=`. The name is the icon picker's identifier, sent as written ([DECISIONS.md](DECISIONS.md) D-026). An icon has no text, so the brackets stay empty. Like a mention, it can't sit inside a link or other marks. |
 
 - **M-INL-01:** ToMarkdown escapes every character that would otherwise start Markdown syntax, `[`, `{` and `\` included, so text round-trips verbatim. Whitespace that CommonMark would trim (at the start or end of a line) is written as a character reference (`&#32;`). CommonMark emphasis can't start or end with a space, and moving the space outside would change which text is marked, so a bold, italic or strike run with a space at its edge is written as a span flag instead: `Hello[ world]{bold}`.
 - **M-INL-02:** Marks render in a fixed order: link outermost, then bold, italic, strike, span, code innermost. That makes renderings canonical after the server merges adjacent runs.
 - **M-INL-03:** An unknown span attribute (`[x]{glow}`) is an error. Inline HTML is an error.
+- **M-INL-04:** An inline icon renders as `[]{icon="…"}` and parses back to the same run. Inside a link or other marks it's an error. An icon run with a field this package doesn't model stays `lk-raw`.
 
 ### 2.3 Directives for LegendKeeper-only blocks
 

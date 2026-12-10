@@ -329,11 +329,11 @@ func TestBlock_C_BLOCK_03_FieldsMatchSpec(t *testing.T) {
 	inline("MeterBlock.items[]", meter.Properties["items"].Items, &MeterItem{})
 	inline("ResourceCollectionBlock.items[]", coll.Properties["items"].Items, &ResourceItem{})
 
-	// The three run shapes.
+	// The four run shapes: text, mention, icon (D-026) and break.
 	var run struct {
 		AnyOf []json.RawMessage `json:"anyOf"`
 	}
-	if err := json.Unmarshal(schemas["Run"], &run); err != nil || len(run.AnyOf) != 3 {
+	if err := json.Unmarshal(schemas["Run"], &run); err != nil || len(run.AnyOf) != 4 {
 		t.Fatalf("Run: %v, %d variants", err, len(run.AnyOf))
 	}
 	var mention struct {
@@ -345,7 +345,15 @@ func TestBlock_C_BLOCK_03_FieldsMatchSpec(t *testing.T) {
 	inline("Run (text)", run.AnyOf[0], &Text{})
 	inline("Run (mention)", run.AnyOf[1], &mentionWire{})
 	inline("Run (mention.mention)", mention.Properties["mention"], &mentionRef{})
-	if want := specFields(t, schemas, run.AnyOf[2]); !slices.Equal(want, []string{"break"}) {
+	var icon struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+	}
+	if err := json.Unmarshal(run.AnyOf[2], &icon); err != nil {
+		t.Fatal(err)
+	}
+	inline("Run (icon)", run.AnyOf[2], &iconWire{})
+	inline("Run (icon.icon)", icon.Properties["icon"], &iconRef{})
+	if want := specFields(t, schemas, run.AnyOf[3]); !slices.Equal(want, []string{"break"}) {
 		t.Errorf("Run (break): spec fields %v", want)
 	}
 }

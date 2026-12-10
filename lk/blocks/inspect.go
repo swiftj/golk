@@ -34,3 +34,5 @@ func HasUnmodelled(v any) bool {
 func (e extras) hasExtras() bool { return len(e.m) > 0 }
 
 func (r *Mention) hasExtras() bool { return len(r.m) > 0 || len(r.refExtra) > 0 }
+
+func (r *Icon) hasExtras() bool { return len(r.m) > 0 || len(r.iconExtra) > 0 }

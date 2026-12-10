@@ -103,7 +103,7 @@ func TestCreateResources_X_RES_04(t *testing.T) {
 }
 
 // X-RES-05: list_resources shows each sibling's rank in sidebar order, and
-// get_resource shows rank, icon, banner, permissions and the tab order.
+// get_resource shows rank, icon, banner, cover, permissions and the tab order.
 func TestReadResources_X_RES_05(t *testing.T) {
 	h := newHarness(t)
 	h.lk.Enqueue(wtOK(`{"data":[{"id":"b","name":"Beta","rank":"b","documents":[]},{"id":"a","name":"Alpha","rank":"a","documents":[]}],"hasMore":false}`))
@@ -112,9 +112,10 @@ func TestReadResources_X_RES_05(t *testing.T) {
 		t.Errorf("text %q", got)
 	}
 	h.lk.Enqueue(wtOK(`{"id":"r1","name":"Ooo","rank":"c","iconGlyph":"tree","iconShape":"pin","banner":{"enabled":true,"url":"https://assets.example/b.png","yPosition":0.5},` +
+		`"cover":{"id":"c1","type":"IMAGE","data":{"url":"https://assets.example/c.png"}},` +
 		`"permissions":{"MEMBER":1,"ADMIN":3},"documents":[{"id":"d2","name":"Two","type":"page","rank":"b"},{"id":"d1","name":"One","type":"page","rank":"a","isFullWidth":true}],"properties":[]}`))
 	got = text(h.call("get_resource", map[string]any{"resource_id": "r1"}))
-	for _, want := range []string{"Sidebar rank: c", "Icon: glyph tree", "Banner: https://assets.example/b.png", "ADMIN=3, MEMBER=1",
+	for _, want := range []string{"Sidebar rank: c", "Icon: glyph tree", "Banner: https://assets.example/b.png", "Cover (read-only): https://assets.example/c.png", "ADMIN=3, MEMBER=1",
 		"- One (page, d1) rank a [full width]\n- Two (page, d2) rank b"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("text lacks %q:\n%s", want, got)
