@@ -231,10 +231,10 @@ func (k *linker) split(t *blocks.Text, blockID string) blocks.Runs {
 		if pos > rest {
 			out = append(out, textPiece(t, s[rest:pos]))
 		}
-		m := &blocks.Mention{ResourceID: tgt.ID, Name: lk.Some(tgt.Name), Color: t.Color, Highlight: t.Highlight}
-		if name != tgt.Name {
-			m.Label = lk.Some(name)
-		}
+		// The reader draws a mention's label and nothing else, so every
+		// new mention has one (D-028). It is the text it replaces, the
+		// entry's name or an alias, which keeps the page's wording.
+		m := &blocks.Mention{ResourceID: tgt.ID, Label: lk.Some(name), Name: lk.Some(tgt.Name), Color: t.Color, Highlight: t.Highlight}
 		out = append(out, m)
 		k.linked[tgt.ID] = true
 		k.rep.Links = append(k.rep.Links, madeLink{ResourceID: tgt.ID, Name: tgt.Name, Text: name, BlockID: blockID})

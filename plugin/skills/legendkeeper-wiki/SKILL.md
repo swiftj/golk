@@ -82,6 +82,11 @@ When a write is refused:
 
 The API has no auto-linking: a link to another entry is a mention, `[Name]{mention=<resourceId>}`. To link the entry names already on a page, use `auto_link`, not a hand edit.
 
+- **Write a mention as `[Name]{mention=<resourceId>}` and nothing more.** The tools add its label for you. `read_page` shows the stored form, `[Name]{mention=<id> label name="Name"}`; leave that as it is when you edit a page.
+- **A mention always displays the entry's current name.** Whatever you put in the brackets is replaced by it, so don't write `[the Hells]{mention=...}` expecting players to read "the Hells". If the sentence needs other wording, write the words as plain text and put the mention elsewhere.
+- **The id must be a real entry.** A write with an unknown id is refused, with the id and the line. Find ids with `search` or `list_resources`.
+- **Blank links on older pages:** if players see gaps where links should be ("One of , called..."), run `repair_mentions` with `resource_id` for that entry, or with `all: true` for the whole project. With `all` it only reports until you pass `confirm: true`, and it checks 100 pages a call: pass the `next_after` it returns as `after` to continue. Show the user the dry-run report before confirming.
+
 - Run it with `dry_run: true` first and show the user the links it would make, then run it for real. It works on one page per call.
 - It links the first plain-text occurrence of each entry's name or alias, skips entries the page already mentions, and never changes the page's text. `every_occurrence` links every one, and `include_headings` includes headings. `targets` limits it to some entries.
 - It reports, rather than links: names several entries share, hidden entries on a page players can see, and names in bold or other formatted text. Link those by hand with `edit_page` if the user wants them.

@@ -37,6 +37,12 @@ type ReplaceOptions struct {
 	// AllowRemoveOpaque permits an edit that drops an unsupported or lk-raw
 	// block of the base page (M-SAFE-04).
 	AllowRemoveOpaque bool
+	// OnMention is FromOptions.OnMention.
+	OnMention func(m *blocks.Mention, line int)
+	// Prepare, when set, is called with the blocks Replace is about to
+	// write (or, on a dry run, to return). It may change them, and an
+	// error from it stops the write.
+	Prepare func(content blocks.List) error
 }
 
 // ErrNoBase reports a Replace without a base page or its version.
@@ -51,9 +57,14 @@ func Replace(ctx context.Context, c *lk.Client, doc lk.DocRef, base *Page, md st
 	if base == nil || base.Version == "" {
 		return nil, nil, ErrNoBase
 	}
-	content, rep, err := FromMarkdown(md, FromOptions{Base: base.Blocks, AllowRemoveOpaque: ro.AllowRemoveOpaque})
+	content, rep, err := FromMarkdown(md, FromOptions{Base: base.Blocks, AllowRemoveOpaque: ro.AllowRemoveOpaque, OnMention: ro.OnMention})
 	if err != nil {
 		return nil, nil, err
+	}
+	if ro.Prepare != nil {
+		if err := ro.Prepare(content); err != nil {
+			return nil, nil, err
+		}
 	}
 	if ro.DryRun {
 		return &lk.DocumentBlocks{

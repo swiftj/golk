@@ -233,7 +233,7 @@ type builtResource struct {
 	nblocks int
 }
 
-func buildResource(in ResourceSpec) (builtResource, error) {
+func buildResource(ctx context.Context, ml *mentionLabeller, in ResourceSpec) (builtResource, error) {
 	var zero builtResource
 	if strings.TrimSpace(in.Name) == "" {
 		return zero, errors.New("name is required")
@@ -291,7 +291,7 @@ func buildResource(in ResourceSpec) (builtResource, error) {
 			}
 			v := map[string]any{"name": d.Name}
 			if d.Markdown != nil {
-				content, _, err := markdown.FromMarkdown(*d.Markdown, markdown.FromOptions{})
+				content, _, err := ml.parse(ctx, *d.Markdown, markdown.FromOptions{})
 				if err != nil {
 					return zero, fmt.Errorf("documents[%d].markdown: %w", i, err)
 				}
@@ -312,7 +312,7 @@ func buildResource(in ResourceSpec) (builtResource, error) {
 			visible["page_name"] = in.PageName
 		}
 		if in.PageMarkdown != nil {
-			content, _, err := markdown.FromMarkdown(*in.PageMarkdown, markdown.FromOptions{})
+			content, _, err := ml.parse(ctx, *in.PageMarkdown, markdown.FromOptions{})
 			if err != nil {
 				return zero, err
 			}
@@ -326,7 +326,7 @@ func buildResource(in ResourceSpec) (builtResource, error) {
 
 func (s *server) createResource(ctx context.Context, c *lk.Client, in CreateResourceIn) (toolResult[ResourceOut], error) {
 	var zero toolResult[ResourceOut]
-	b, err := buildResource(in.ResourceSpec)
+	b, err := buildResource(ctx, newMentionLabeller(c), in.ResourceSpec)
 	if err != nil {
 		return zero, err
 	}
@@ -843,8 +843,9 @@ func (s *server) createResources(ctx context.Context, c *lk.Client, in CreateRes
 	}
 	rcs := make([]lk.ResourceCreate, len(in.Resources))
 	out := CreateResourcesOut{Resources: []ResourceOut{}, DryRun: in.DryRun}
+	ml := newMentionLabeller(c)
 	for i, spec := range in.Resources {
-		b, err := buildResource(spec)
+		b, err := buildResource(ctx, ml, spec)
 		if err != nil {
 			return zero, fmt.Errorf("resources[%d]: %w", i, err)
 		}

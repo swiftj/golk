@@ -15,7 +15,7 @@ import (
 // RowIn is one key-value row of set_property.
 type RowIn struct {
 	Key   string `json:"key" jsonschema:"the row's key"`
-	Value string `json:"value" jsonschema:"the row's value as inline LK Markdown (one paragraph: **bold**, links, mentions); empty for none"`
+	Value string `json:"value" jsonschema:"the row's value as inline LK Markdown (one paragraph: **bold**, links, mentions written [Name]{mention=<resourceId>}, whose label is added automatically); empty for none"`
 }
 
 // SetPropertyIn is set_property's input.
@@ -144,8 +144,8 @@ func (t *propTarget) visible(r *lk.Resource) (bool, error) {
 
 // parseProperty parses one property directive (as get_resource renders
 // properties inside an :::infobox).
-func parseProperty(md string) (blocks.Property, error) {
-	l, _, err := markdown.FromMarkdown(":::infobox\n"+strings.TrimRight(md, "\n")+"\n:::\n", markdown.FromOptions{})
+func parseProperty(ctx context.Context, ml *mentionLabeller, md string) (blocks.Property, error) {
+	l, _, err := ml.parse(ctx, ":::infobox\n"+strings.TrimRight(md, "\n")+"\n:::\n", markdown.FromOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("property_markdown: %w", err)
 	}
@@ -240,11 +240,11 @@ func propIDs(ps []blocks.Property) string {
 
 // inlineRuns parses one row value: inline LK Markdown making at most one
 // paragraph.
-func inlineRuns(key, v string) (blocks.Runs, error) {
+func inlineRuns(ctx context.Context, ml *mentionLabeller, key, v string) (blocks.Runs, error) {
 	if strings.TrimSpace(v) == "" {
 		return blocks.Runs{}, nil
 	}
-	l, _, err := markdown.FromMarkdown(v, markdown.FromOptions{})
+	l, _, err := ml.parse(ctx, v, markdown.FromOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("row %q: %w", key, err)
 	}
@@ -256,10 +256,10 @@ func inlineRuns(key, v string) (blocks.Runs, error) {
 	return nil, fmt.Errorf("row %q: the value must be one paragraph of inline Markdown, not %d block(s)", key, len(l))
 }
 
-func kvRows(rows []RowIn) (blocks.KVRows, error) {
+func kvRows(ctx context.Context, ml *mentionLabeller, rows []RowIn) (blocks.KVRows, error) {
 	out := blocks.KVRows{}
 	for _, r := range rows {
-		runs, err := inlineRuns(r.Key, r.Value)
+		runs, err := inlineRuns(ctx, ml, r.Key, r.Value)
 		if err != nil {
 			return nil, err
 		}
@@ -296,11 +296,12 @@ func (s *server) setProperty(ctx context.Context, c *lk.Client, in SetPropertyIn
 	if in.After != "" && in.Before != "" {
 		return zero, errors.New("give after or before, not both")
 	}
+	ml := newMentionLabeller(c)
 	// The new content, as a whole property (parsed) or as parts.
 	var parsed blocks.Property
 	if in.PropertyMarkdown != nil {
 		var err error
-		if parsed, err = parseProperty(*in.PropertyMarkdown); err != nil {
+		if parsed, err = parseProperty(ctx, ml, *in.PropertyMarkdown); err != nil {
 			return zero, err
 		}
 	}
@@ -314,7 +315,7 @@ func (s *server) setProperty(ctx context.Context, c *lk.Client, in SetPropertyIn
 	var children blocks.List
 	if in.Markdown != nil {
 		var err error
-		if children, _, err = markdown.FromMarkdown(*in.Markdown, markdown.FromOptions{}); err != nil {
+		if children, _, err = ml.parse(ctx, *in.Markdown, markdown.FromOptions{}); err != nil {
 			return zero, err
 		}
 		children = orEmpty(children)
@@ -322,7 +323,7 @@ func (s *server) setProperty(ctx context.Context, c *lk.Client, in SetPropertyIn
 	var rows blocks.KVRows
 	if in.Rows != nil {
 		var err error
-		if rows, err = kvRows(*in.Rows); err != nil {
+		if rows, err = kvRows(ctx, ml, *in.Rows); err != nil {
 			return zero, err
 		}
 	}

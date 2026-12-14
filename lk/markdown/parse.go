@@ -26,11 +26,14 @@ const (
 
 // parse parses src into blocks (LK_MARKDOWN.md §2, §5). Ids are set only
 // where the input writes them: {#id} and ::unsupported id=….
-func parse(src string) (blocks.List, error) {
+func parse(src string) (blocks.List, error) { return parseHook(src, nil) }
+
+// parseHook is parse that reports each mention it parses to onMention.
+func parseHook(src string, onMention func(*blocks.Mention, int)) (blocks.List, error) {
 	if len(src) > maxInput {
 		return nil, &SyntaxError{Reason: "input over 1 MiB"}
 	}
-	return parseDoc(src)
+	return parseWith(src, 0, onMention)
 }
 
 // parseDoc is parse without the size limit, which the renderer's own checks
@@ -40,12 +43,18 @@ func parseDoc(src string) (blocks.List, error) { return parseIn(src, 0) }
 // parseIn is parseDoc for Markdown that sits inside secrets levels of
 // secret, which the renderer's checks of a secret's descendants use.
 func parseIn(src string, secrets int) (blocks.List, error) {
+	return parseWith(src, secrets, nil)
+}
+
+// parseWith is parseIn that reports each mention it parses to onMention.
+func parseWith(src string, secrets int, onMention func(*blocks.Mention, int)) (blocks.List, error) {
 	if !utf8.ValidString(src) {
 		return nil, &SyntaxError{Reason: "input is not valid UTF-8"}
 	}
 	src = strings.ReplaceAll(src, "\r\n", "\n")
 	c := newConv([]byte(src), 0)
 	c.secrets = secrets
+	c.onMention = onMention
 	if i := strings.IndexAny(src, "\r\x00"); i >= 0 {
 		return nil, c.errf(i, "carriage return or NUL character")
 	}
@@ -96,6 +105,8 @@ type conv struct {
 	secrets  int   // how many secrets enclose the block being converted
 	// secretLines counts the :::secret directives opened on each line.
 	secretLines map[int]int
+	// onMention, when set, is told of every mention parsed and its line.
+	onMention func(*blocks.Mention, int)
 }
 
 func newConv(src []byte, lineBase int) *conv {

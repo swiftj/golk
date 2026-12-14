@@ -55,7 +55,9 @@ func TestIntegration_AutoLink_X_TOOL_09(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"{mention=" + finnID + "}", "[" + alias + "]{mention=" + iceID} {
+	// Every new mention is labelled (D-028): the name's with the name, the
+	// alias's with the alias it replaced.
+	for _, want := range []string{"{mention=" + finnID + " label name=", "[" + alias + "]{mention=" + iceID + " label name="} {
 		if !strings.Contains(page.Markdown, want) {
 			t.Errorf("page lacks %q:\n%s", want, page.Markdown)
 		}

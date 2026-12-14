@@ -112,3 +112,38 @@ func RunsText(rs Runs) string {
 	}
 	return b.String()
 }
+
+// Mentions returns every mention run of l in document order: those in
+// paragraphs, headings, task items and key-value rows, at any depth,
+// including the rows of infobox properties. The pointers are the page's
+// own runs, so changing one changes the page.
+func Mentions(l List) []*Mention {
+	var out []*Mention
+	add := func(rs Runs) {
+		for _, r := range rs {
+			if m, ok := r.(*Mention); ok {
+				out = append(out, m)
+			}
+		}
+	}
+	Walk(l, func(_ string, n Node) bool {
+		switch v := n.(type) {
+		case *ParagraphBlock:
+			add(v.Content)
+		case *HeadingBlock:
+			add(v.Content)
+		case *TaskItemBlock:
+			add(v.Content)
+		case *KeyValueBlock:
+			for i := range v.Rows {
+				add(v.Rows[i].Content)
+			}
+		case *KeyValueProperty:
+			for i := range v.Rows {
+				add(v.Rows[i].Content)
+			}
+		}
+		return true
+	})
+	return out
+}
