@@ -403,7 +403,7 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
   - **First occurrence only** by default, and an entry the page already mentions is skipped. This follows the usual wiki style of linking a name once.
   - **No hidden targets on a visible page,** because the link would reveal that the entry exists. Secret blocks are linked like the rest of the page, so on a visible page they still never link to a hidden entry. That rule is stricter than it needs to be, but it is simple.
   - **Only unformatted text runs.** A mention run carries only color and highlight, so a name in bold, italic, underline, strike, sub or sup text is counted and reported, not linked. Code runs, runs with a link and runs with unmodelled fields are left alone. Headings are linked only with `include_headings`, and infoboxes not at all.
-  - **A new mention gets a label** only when the matched text differs from the entry's name (an alias). It also carries the read-only `name`, which the server accepts and ignores (D-009), so the page's plain text is unchanged. A fuzz test checks this.
+  - **A new mention gets a label** always, since 2026-12-14 (D-028): the text it replaces, the entry's name or an alias. Before that, only an alias match got one. It also carries the read-only `name`, which the server accepts and ignores (D-009), so the page's plain text is unchanged. A fuzz test checks this.
 
 ## D-026 — Spec refresh of 2026-12-10: chat, inline icons, cover, four-column layouts
 
@@ -453,4 +453,26 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
   - **`golang.org/x/image`** for `draw.CatmullRom` scaling. The standard library cannot scale an image.
   - **`github.com/deepteams/webp` v1.2.9** (MIT, no dependencies of its own) to read WebP sources and write the result. Compared on 2026-12-10 with `SeriousBug/webp-go-pure` v1.2.0 on five test images: its files were 9 to 33% smaller at quality 90 for equal or better PSNR, and its decoder matched libwebp's pixels to within 4 levels in 255. `golang.org/x/image/webp` was ruled out for reading: once converted through Go's image package its output was up to 69 levels off libwebp's. Neither library panicked or hung on 1,800 damaged inputs.
   - **`anthonynsimon/bild` was considered and dropped:** crop is in the standard library, scaling is in `x/image`, and the blur is the shrink-and-enlarge above, so it would have added four indirect modules for nothing.
+
+## D-028 — Mentions are written with their target's name as the label
+
+- **Problem:** a mention lk-mcp wrote without a label showed as empty text in LegendKeeper's reader: "One of , called the Sword of Vengeance". The page looked right in the app, and in the reader only after someone had opened it in the app's editor.
+- **Observed (2026-12-14, sandbox, Chrome; two hidden probe pages written through the raw API, since deleted):**
+  - **The spec** gives a mention four fields: `resourceId`, `documentId`, `text` and `name`. The guide says a mention "reads as its `text` label, or else its resource's `name`", and that `name` is read-only.
+  - **The reader (`/p/<project>/<resource>/`) draws `text` and nothing else.** A mention with no `text`, with only an echoed `name`, or with `text: ""` was blank. One with `text` showed that text, whether or not it matched the target's name. The guide's "or else its `name`" holds for the API's `text` field of a document and for the app's editor, not for the reader.
+  - **The server fills `name` on read** and stores nothing for it: all three label-less forms read back as `{resourceId, name}`.
+  - **The app's editor rewrites every mention on a page it opens.** After the editor opened the probe page, all five mentions read back with `text` equal to the target's current name, including the one written with other text ("those blades"). A mention of one document (`documentId`) got the resource's name too. So the app's own form is `text` = the target's name.
+  - **A mention whose target does not exist** reads back as `{resourceId}` alone, shows nothing in the reader and the editor, and is left alone by the editor.
+  - **Not checked:** the reader as a signed-out player (the browser was signed in as the owner), and whether the editor ever keeps a label that differs from the name.
+- **Cause:** lk-mcp followed the guide and wrote `[Name]{mention=id}` as a mention with no `text`, relying on `name`. The reader needs `text`.
+- **Decisions:**
+  - **Every mention lk-mcp writes carries `text` = its target's current name** (X-TOOL-14), as the app stores it. This applies to every tool that takes LK Markdown: `edit_page`, `insert_block`, `replace_block`, `update_block`, `create_resource`, `create_resources`, `create_document`, `set_property` and `set_row`.
+  - **The brackets' text and a supplied `name=` are replaced by the real name.** The app does the same the next time the page is opened in the editor, so a different label would not last, and players would see the text change.
+  - **An id that names no resource fails the write,** as a `markdown.SyntaxError` with the id and the line, because players would see nothing there.
+  - **`edit_page` also labels unlabelled mentions in blocks the edit left unchanged.** A mention that was already on the page and whose target is gone is left alone: the edit did not write it.
+  - **Names are read once per call.** Up to 5 distinct ids are read one at a time; with more, one listing of the project's resources (100 a page) supplies them, and an id the listing lacks is still read.
+  - **`auto_link` labels each new mention with the text it replaces** (the name, or an alias), which keeps its rule that the page's wording does not change (D-025). The app will turn an alias label into the name when the page is next opened in the editor.
+  - **`repair_mentions`** (X-TOOL-15) fills in the label of mentions that have none. It writes the page back as read with `If-Match`, changing only those mentions, and reads the page again once if it changed meanwhile. With `all` it is a dry run unless `confirm` is true, and checks 100 pages a call (at most 300), returning where to continue. It does not repair sidebar properties.
+  - **The spoiler guard is unchanged.** It already checks mention labels, so a label that is a protected term is refused on a visible page, by a write and by a repair.
+  - **`lk/markdown` stays as it was for SDK callers:** it parses a mention as written and does no lookups. `FromOptions.OnMention`, `ReplaceOptions.OnMention` and `ReplaceOptions.Prepare` are the hooks lk-mcp uses, and `blocks.Mentions` lists a page's mention runs.
 

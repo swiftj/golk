@@ -836,7 +836,13 @@ func (c *conv) mention(v *spanNode) (blocks.Run, error) {
 	if m.Highlight, err = a.str("highlight"); err != nil {
 		return nil, err
 	}
-	return m, a.done()
+	if err := a.done(); err != nil {
+		return nil, err
+	}
+	if c.onMention != nil {
+		c.onMention(m, c.line(pos))
+	}
+	return m, nil
 }
 
 // icon parses an inline icon, []{icon="fas fa-heart"} (D-026). Its

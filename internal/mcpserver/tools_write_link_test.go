@@ -19,7 +19,7 @@ const (
 {"id":"rM2","name":"Marceline","isHidden":false},
 {"id":"rIK","name":"Ice Kingdom","aliases":["Land of Ice"],"isHidden":false}],"hasMore":false}`
 	alWritten = `{"blocks":[
-{"kind":"paragraph","id":"p1","content":[{"mention":{"resourceId":"rF","name":"Finn"}},{"text":" met Marceline in the "},{"mention":{"resourceId":"rIK","text":"Land of Ice","name":"Ice Kingdom"}},{"text":"."}]},
+{"kind":"paragraph","id":"p1","content":[{"mention":{"resourceId":"rF","text":"Finn","name":"Finn"}},{"text":" met Marceline in the "},{"mention":{"resourceId":"rIK","text":"Land of Ice","name":"Ice Kingdom"}},{"text":"."}]},
 {"kind":"unsupported","id":"u1"}]}`
 )
 

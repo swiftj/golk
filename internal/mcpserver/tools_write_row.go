@@ -206,7 +206,7 @@ func (s *server) setRow(ctx context.Context, c *lk.Client, in SetRowIn) (toolRes
 	var runs blocks.Runs
 	if in.Value != nil {
 		var err error
-		if runs, err = inlineRuns(in.Key, *in.Value); err != nil {
+		if runs, err = inlineRuns(ctx, newMentionLabeller(c), in.Key, *in.Value); err != nil {
 			return zero, err
 		}
 	}

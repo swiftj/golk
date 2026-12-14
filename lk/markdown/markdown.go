@@ -27,6 +27,12 @@ type FromOptions struct {
 	// AllowRemoveOpaque permits an edit that drops an unsupported or lk-raw
 	// block of Base (M-SAFE-04).
 	AllowRemoveOpaque bool
+	// OnMention, when set, is called for every mention the Markdown
+	// writes, with the line it is on. A mention in a block the edit left
+	// unchanged is in the result as a copy of Base's run, not as the one
+	// passed here, so a caller can tell the mentions an edit wrote from
+	// those it kept by comparing pointers.
+	OnMention func(m *blocks.Mention, line int)
 }
 
 // Report says what FromMarkdown did relative to Base, so a caller can show
@@ -66,7 +72,7 @@ func ToMarkdown(page blocks.List, opts ToOptions) (string, error) {
 // id it rejects, and a *RemoveError (errors.Is ErrRemovesOpaque) an edit
 // that would drop unsupported or lk-raw content of Base.
 func FromMarkdown(src string, opts FromOptions) (blocks.List, *Report, error) {
-	parsed, err := parse(src)
+	parsed, err := parseHook(src, opts.OnMention)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -386,6 +386,7 @@ func (c *conv) plainKey(raw string, pos int) (string, error) {
 // trailing attribute set.
 func (c *conv) subInline(s string, pos int) (blocks.Runs, *attrSetNode, []attr, error) {
 	sub := newConv([]byte(s), c.line(pos)-1)
+	sub.onMention = c.onMention
 	doc, err := sub.goldmark()
 	if err != nil {
 		return nil, nil, nil, err

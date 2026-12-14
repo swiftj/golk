@@ -148,8 +148,8 @@ func (bc blockContext) destSecret(a AnchorArgs) bool {
 }
 
 // oneBlock parses Markdown holding exactly one block.
-func oneBlock(md string) (blocks.Block, error) {
-	l, _, err := markdown.FromMarkdown(md, markdown.FromOptions{})
+func oneBlock(ctx context.Context, ml *mentionLabeller, md string) (blocks.Block, error) {
+	l, _, err := ml.parse(ctx, md, markdown.FromOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func (s *server) insertBlock(ctx context.Context, c *lk.Client, in InsertBlockIn
 	if in.count() > 1 {
 		return zero, errors.New("give at most one of after, before and parent (none appends to the end of the page)")
 	}
-	b, err := oneBlock(in.Markdown)
+	b, err := oneBlock(ctx, newMentionLabeller(c), in.Markdown)
 	if err != nil {
 		return zero, err
 	}
@@ -271,7 +271,7 @@ func (s *server) replaceBlock(ctx context.Context, c *lk.Client, in ReplaceBlock
 	if in.BlockID == "" {
 		return zero, errors.New("block_id is required")
 	}
-	b, err := oneBlock(in.Markdown)
+	b, err := oneBlock(ctx, newMentionLabeller(c), in.Markdown)
 	if err != nil {
 		return zero, err
 	}
@@ -398,7 +398,7 @@ func (s *server) updateBlock(ctx context.Context, c *lk.Client, in UpdateBlockIn
 		shown[k] = v
 	}
 	if in.ContentMarkdown != nil {
-		runs, err := inlineRuns("content", *in.ContentMarkdown)
+		runs, err := inlineRuns(ctx, newMentionLabeller(c), "content", *in.ContentMarkdown)
 		if err != nil {
 			return zero, err
 		}

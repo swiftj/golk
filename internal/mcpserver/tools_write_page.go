@@ -58,7 +58,9 @@ func (s *server) editPage(ctx context.Context, c *lk.Client, in EditPageIn) (too
 		return zero, fmt.Errorf("the page %q (document %s) changed since it was read: its version is %s, not base_version %s; nothing was written. Hint: call read_page again and redo the edit on the new version",
 			d.Name, d.ID, page.Version, in.BaseVersion)
 	}
-	ro := markdown.ReplaceOptions{DryRun: true, AllowRemoveOpaque: in.AllowRemoveOpaque}
+	// Every mention the page will hold gets its label (D-028).
+	ml := newMentionLabeller(c)
+	ro := ml.replaceOptions(ctx, markdown.ReplaceOptions{DryRun: true, AllowRemoveOpaque: in.AllowRemoveOpaque})
 	preview, rep, err := markdown.Replace(ctx, c, ref, page, in.Markdown, ro)
 	if err != nil {
 		return zero, err
@@ -82,7 +84,7 @@ func (s *server) editPage(ctx context.Context, c *lk.Client, in EditPageIn) (too
 		return toolResult[EditPageOut]{out: out, text: fmt.Sprintf("Dry run: would write page %q (document %s of %q, version %s): %s Nothing was written.",
 			d.Name, d.ID, r.Name, page.Version, report)}, nil
 	}
-	db, _, err := markdown.Replace(ctx, c, ref, page, in.Markdown, markdown.ReplaceOptions{AllowRemoveOpaque: in.AllowRemoveOpaque})
+	db, _, err := markdown.Replace(ctx, c, ref, page, in.Markdown, ml.replaceOptions(ctx, markdown.ReplaceOptions{AllowRemoveOpaque: in.AllowRemoveOpaque}))
 	if err != nil {
 		return zero, err
 	}
@@ -154,7 +156,7 @@ func (s *server) createDocument(ctx context.Context, c *lk.Client, in CreateDocu
 	var content blocks.List
 	if in.Markdown != nil {
 		var err error
-		if content, _, err = markdown.FromMarkdown(*in.Markdown, markdown.FromOptions{}); err != nil {
+		if content, _, err = newMentionLabeller(c).parse(ctx, *in.Markdown, markdown.FromOptions{}); err != nil {
 			return zero, err
 		}
 	}

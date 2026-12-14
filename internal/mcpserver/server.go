@@ -83,6 +83,7 @@ func New(cfg Config, d Deps) *mcp.Server {
 const instructions = `Tools for a LegendKeeper wiki that players read.
 Pages are LK Markdown: read_page returns it with a version; edit_page takes the whole edited page and that version.
 Keep :::secret blocks for DM-only text, and keep ::unsupported and lk-raw lines as returned.
+A link to another entry is a mention, [Name]{mention=<resourceId>}. Its label is added automatically: players see the entry's current name there, whatever the brackets hold, and an id that names no entry is refused.
 Every write tool has dry_run; use it to preview. When the DM has configured protected terms, a spoiler guard refuses writes that put them in player-visible content (list_projects says whether it is on).
 Icon glyphs are Font Awesome 6 names; find_icon looks them up.`
 

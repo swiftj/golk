@@ -63,9 +63,17 @@ func (s *server) addWriteTools(ms *mcp.Server) {
 		Description: "Link entry names on a page: turn each plain-text occurrence of another entry's name or alias into a mention (a link to that entry). " +
 			"By default only the first occurrence of each entry is linked, and entries the page already mentions are skipped. Matching is case-sensitive and whole-word; " +
 			"names shared by several entries, hidden entries on a visible page, and names in bold or other formatted text are reported, not linked. " +
-			"The page's text doesn't change. Use dry_run first to see the links it would make.",
+			"The page's text doesn't change, and each new mention is labelled with the text it replaces so players see it. Use dry_run first to see the links it would make.",
 		Annotations: write("Auto-link page", false, true),
 	}, func(in AutoLinkIn) string { return in.Project }, serial(s, s.autoLink))
+	addTool(s, ms, &mcp.Tool{
+		Name: "repair_mentions",
+		Description: "Fix mentions (links to entries) that players see as blank. LegendKeeper's reader shows a mention's label, and mentions written by older versions of lk-mcp have none until the page is opened in the app. " +
+			"This gives each unlabelled mention its entry's current name as its label and changes nothing else, inside :::secret blocks too. Give resource_id for one entry's pages, or all: true for the whole project, hidden pages included. " +
+			"With all it only reports unless confirm: true is passed, and it checks 100 pages a call: pass the next_after it returns as after to continue. " +
+			"It reports each page it fixed and any mention ids whose entry no longer exists.",
+		Annotations: write("Repair mentions", false, true),
+	}, func(in RepairMentionsIn) string { return in.Project }, serial(s, s.repairMentions))
 	addTool(s, ms, &mcp.Tool{
 		Name: "set_property",
 		Description: "Create or update a property by exact title (or property_id): in a resource's sidebar, or with document_id and block_id in an infobox on a page. " +
