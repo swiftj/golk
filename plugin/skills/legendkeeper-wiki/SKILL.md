@@ -18,7 +18,7 @@ The DM's players read this wiki. Never let DM-only content reach a page players 
 
 - `search` finds text in names, aliases and pages. `list_resources` walks the tree (pass `parent_id`). `get_resource` shows a resource's documents, tags and properties.
 - `read_page` returns a page as LK Markdown with its `version`. `list_tags` and `list_assets` list tags and images.
-- Every tool takes an optional `project` when several projects are configured. `list_projects` lists them and says whether the spoiler guard is on.
+- Every tool takes an optional `project` when several projects are configured. `list_projects` lists them and says whether the spoiler guard is on. Without `project` a tool works in the main one, so pass it on every call for any other. A project is added in the extension's settings with its own API key; you can't add one by id.
 
 ## Editing a page
 

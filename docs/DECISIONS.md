@@ -291,7 +291,7 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
 - **Two pieces.**
   - The **Claude Desktop extension** (`.mcpb`, manifest 0.3, `server.type: binary`) runs lk-mcp and asks for its settings. The API key is masked and stored by Desktop.
   - The **Cowork plugin** (`plugin/.claude-plugin/plugin.json` plus `skills/`) carries only the two skills. Cowork doesn't prompt for settings (a `${user_config.*}` server without defaults is skipped), so it has no safe place for the key. The server comes from the Desktop extension. Whether Cowork tasks see the Desktop extension's tools is for the owner to confirm in the app. If they don't, the fallback is a plugin `.mcp.json` whose key comes from a file outside the repo, not built until needed.
-- **Settings map to existing variables:** api_key → `LEGENDKEEPER_API_KEY`, guard_file → `LK_MCP_GUARD_FILE`, spoiler_guard → `LK_MCP_GUARD`, read_only → `LK_MCP_READ_ONLY`. Desktop substitutes a boolean setting as `true`/`false`, so `LK_MCP_GUARD` now accepts those as well as `on`/`off`. Named extra projects aren't offered, because a manifest has a fixed set of settings.
+- **Settings map to existing variables:** api_key → `LEGENDKEEPER_API_KEY`, guard_file → `LK_MCP_GUARD_FILE`, spoiler_guard → `LK_MCP_GUARD`, read_only → `LK_MCP_READ_ONLY`. Desktop substitutes a boolean setting as `true`/`false`, so `LK_MCP_GUARD` now accepts those as well as `on`/`off`. Named extra projects weren't offered at first, because a manifest has a fixed set of settings; D-029 adds two numbered slots.
 - **Substitution, from the mcpb package source** (`dist/shared/config.js`, `getMcpConfigForManifest`): defaults are applied, then the user's values; booleans become `"true"`/`"false"`; a reference to a setting with neither is left in the string literally. So the optional terms file has `default: ""`, which lk-mcp ignores as unset. X-PLUG-01 checks that every referenced setting is required or defaulted, and X-PLUG-02 re-implements the substitution to check the resulting config.
 - **Tooling:** `@anthropic-ai/mcpb` 2.1.2 (released 2025-12-04), run with `npx -y` from `make mcpb` to validate and pack. It is a build-only dev tool and not part of the Go module or the binary. The packed binary is the usual `CGO_ENABLED=0` darwin/arm64 build, and `verify-static` checks it inside the `.mcpb`.
 - **Version:** `plugin/mcpb/manifest.json` holds the release version (semver, `0.1.0`). The plugin manifest must match it (X-PLUG-03). The binary's `--version` remains `git describe`.
@@ -475,4 +475,17 @@ That is the whole module graph (`go mod graph`). UUIDs (idempotency keys) and cu
   - **`repair_mentions`** (X-TOOL-15) fills in the label of mentions that have none. It writes the page back as read with `If-Match`, changing only those mentions, and reads the page again once if it changed meanwhile. With `all` it is a dry run unless `confirm` is true, and checks 100 pages a call (at most 300), returning where to continue. It does not repair sidebar properties.
   - **The spoiler guard is unchanged.** It already checks mention labels, so a label that is a protected term is refused on a visible page, by a write and by a repair.
   - **`lk/markdown` stays as it was for SDK callers:** it parses a mention as written and does no lookups. `FromOptions.OnMention`, `ReplaceOptions.OnMention` and `ReplaceOptions.Prepare` are the hooks lk-mcp uses, and `blocks.Mentions` lists a page's mention runs.
+
+## D-029 — The Desktop extension takes two extra projects
+
+- **Problem:** lk-mcp serves several projects (`LEGENDKEEPER_API_KEY_<NAME>`), but the extension's settings had one key, so in Claude Desktop it reached one project. The owner needs a second.
+- **Constraint:** a manifest's `env` has fixed variable names and its settings form has fixed fields (D-016). A project's name can't be part of a variable's name, and there is no "add another".
+- **Decisions:**
+  - **Numbered slots in the server:** `LK_MCP_PROJECT_<N>_KEY` and `LK_MCP_PROJECT_<N>_NAME`. The name is a value, so the user types it.
+  - **The name is normalised, not refused:** lower case, with spaces and `-` as `_`, so "Druskenvald SPG" is `druskenvald_spg`. Other characters are a startup error. Without a name the project is `project_<n>`.
+  - **A slot counts once it has a key.** A name alone is ignored, so a half-filled form still starts.
+  - **Two projects with one name are a startup error,** whichever variables named them.
+  - **The extension offers slots 2 and 3.** Each is an optional name and an optional, sensitive key, both with `default: ""` (D-016, substitution). More slots are a manifest edit.
+  - **A project is added by its API key.** LegendKeeper keys belong to one project; a project id alone gives no access.
+  - **Not changed:** the terms file is one list for every project, and read-only applies to all of them.
 

@@ -13,7 +13,8 @@ Build both with `make mcpb plugin` in the repository root; they land in `dist/`.
 
 1. Double-click `dist/lk-mcp-darwin-arm64.mcpb` (or drag it into Claude Desktop, or use Settings › Extensions › Advanced settings › Install Extension).
 2. Fill in the settings:
-   - **LegendKeeper API key:** the key of the one project Claude should work in. Start with a **sandbox** project, not the wiki your players read.
+   - **LegendKeeper API key:** the key of the main project, which Claude works in unless asked for another. Start with a **sandbox** project, not the wiki your players read.
+   - **Second project** and **Third project** (optional): a name and that project's own API key, for up to two more projects. Claude chooses one by its name, lower case with `_` for spaces. The terms file and read-only apply to every project.
    - **Spoiler terms file** (optional): leave it empty and Claude has full DM access, so every write is allowed. To protect spoilers, choose a text file with one term per line, kept outside the wiki and out of any repository. A write that would show one of those terms to players is then refused. Secret blocks and hidden pages, documents and properties may still hold them.
    - **Read-only:** offers Claude only the read tools.
 3. In a new chat, ask "List my LegendKeeper projects". The answer names the project and says whether the guard is on.
