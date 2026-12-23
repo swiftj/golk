@@ -56,7 +56,7 @@ func readManifest(t *testing.T) mcpbManifest {
 	return m
 }
 
-var userConfigRef = regexp.MustCompile(`\$\{user_config\.([a-z_]+)\}`)
+var userConfigRef = regexp.MustCompile(`\$\{user_config\.([a-z0-9_]+)\}`)
 
 // substitute does what Claude Desktop does to the manifest's env (the mcpb
 // package's getMcpConfigForManifest): defaults, then the user's values;
@@ -121,7 +121,13 @@ func TestPlugin_X_PLUG_01_Manifest(t *testing.T) {
 	if k := m.UserConfig["api_key"]; k.Type != "string" || !k.Required || !k.Sensitive {
 		t.Errorf("api_key = %+v, want a required, sensitive string", k)
 	}
-	read := map[string]bool{"LEGENDKEEPER_API_KEY": true, "LK_MCP_GUARD_FILE": true, "LK_MCP_READ_ONLY": true}
+	read := map[string]bool{"LEGENDKEEPER_API_KEY": true, "LK_MCP_GUARD_FILE": true, "LK_MCP_READ_ONLY": true,
+		"LK_MCP_PROJECT_2_NAME": true, "LK_MCP_PROJECT_2_KEY": true, "LK_MCP_PROJECT_3_NAME": true, "LK_MCP_PROJECT_3_KEY": true}
+	for _, k := range []string{"project_2_key", "project_3_key"} {
+		if uc := m.UserConfig[k]; uc.Type != "string" || !uc.Sensitive || uc.Required {
+			t.Errorf("%s = %+v, want an optional, sensitive string", k, uc)
+		}
+	}
 	for k, v := range m.Server.MCPConfig.Env {
 		if !read[k] {
 			t.Errorf("env %s is not one lk-mcp reads", k)
@@ -170,11 +176,23 @@ func TestPlugin_X_PLUG_02_SettingsToConfig(t *testing.T) {
 		user      map[string]any
 		readOnly  bool
 		guardFile string
+		projects  []string
 	}{
 		"defaults":   {user: map[string]any{"api_key": "made-up-key"}},
 		"terms file": {user: map[string]any{"api_key": "made-up-key", "guard_file": "/elsewhere/terms.txt"}, guardFile: "/elsewhere/terms.txt"},
 		"read-only":  {user: map[string]any{"api_key": "made-up-key", "read_only": true}, readOnly: true},
 		"writable":   {user: map[string]any{"api_key": "made-up-key", "read_only": false, "guard_file": ""}},
+		// Extra projects (D-029): a slot counts once it has a key.
+		"second project": {
+			user:     map[string]any{"api_key": "made-up-key", "project_2_name": "Druskenvald SPG", "project_2_key": "made-up-2"},
+			projects: []string{DefaultProject, "druskenvald_spg"},
+		},
+		"three projects, one unnamed": {
+			user: map[string]any{"api_key": "made-up-key", "project_2_name": "Side-Quest", "project_2_key": "made-up-2",
+				"project_3_name": "", "project_3_key": "made-up-3"},
+			projects: []string{DefaultProject, "project_3", "side_quest"},
+		},
+		"a name without a key": {user: map[string]any{"api_key": "made-up-key", "project_2_name": "Later"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			c, err := ConfigFromEnv(substitute(t, m, tc.user))
@@ -183,9 +201,12 @@ func TestPlugin_X_PLUG_02_SettingsToConfig(t *testing.T) {
 			}
 			// The guard runs exactly when a terms file is given; without
 			// one every write is allowed (D-017).
-			if c.GuardOff || c.ReadOnly != tc.readOnly || c.GuardFile != tc.guardFile ||
-				!slices.Equal(c.Projects(), []string{DefaultProject}) {
-				t.Errorf("config = %v, want readOnly=%t file=%q", c, tc.readOnly, tc.guardFile)
+			want := tc.projects
+			if want == nil {
+				want = []string{DefaultProject}
+			}
+			if c.GuardOff || c.ReadOnly != tc.readOnly || c.GuardFile != tc.guardFile || !slices.Equal(c.Projects(), want) {
+				t.Errorf("config = %v, want readOnly=%t file=%q projects=%v", c, tc.readOnly, tc.guardFile, want)
 			}
 		})
 	}

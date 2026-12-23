@@ -83,7 +83,8 @@ make plugin   # dist/legendkeeper-plugin.zip
 
    | Setting | Required | Meaning |
    |---|---|---|
-   | **LegendKeeper API key** | yes | The key of the one project Claude should work in. Claude Desktop stores it masked, and lk-mcp never writes it to a file or a log. |
+   | **LegendKeeper API key** | yes | The key of the main project, which Claude works in unless asked for another. Claude Desktop stores it masked, and lk-mcp never writes it to a file or a log. |
+   | **Second project** and **Third project**: name and API key | no | Up to two more projects, each with its own API key from that project's settings. Claude chooses one by its name, lower case with `_` for spaces: "Druskenvald SPG" is `druskenvald_spg`. Leave the key empty for none. |
    | **Spoiler terms file** | no | A text file of protected terms, one per line. **Leave it empty for full DM access**, so every write is allowed. Set it to turn on the [spoiler guard](#the-spoiler-guard). |
    | **Read-only** | no | Offer Claude only the read tools. |
 
@@ -198,6 +199,7 @@ All settings come from the environment. The Desktop extension sets them for you.
 |---|---|
 | `LEGENDKEEPER_API_KEY` | The key of the `default` project |
 | `LEGENDKEEPER_API_KEY_<NAME>` | Adds a project named `<name>` (lower-case letters, digits, `_`). Tools take `project: "<name>"`. |
+| `LK_MCP_PROJECT_<N>_KEY`, `LK_MCP_PROJECT_<N>_NAME` | Another way to add a project, for a launcher whose variable names are fixed (the Desktop extension uses slots 2 and 3). The name is made lower case with spaces and `-` as `_`; without one it is `project_<n>`. A slot without a key is ignored. |
 | `LEGENDKEEPER_BASE_URL` | The API host (default `https://www.legendkeeper.com`) |
 | `LK_MCP_READ_ONLY` | `true` registers only the read tools |
 | `LK_MCP_GUARD_FILE` | The spoiler-guard terms file. Unset means no guard: every write is allowed. |

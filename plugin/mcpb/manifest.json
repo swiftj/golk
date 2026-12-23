@@ -4,7 +4,7 @@
   "display_name": "LegendKeeper",
   "version": "0.4.12",
   "description": "Read and edit a LegendKeeper world wiki: pages, maps, timelines, calendars, templates and boards, with a spoiler guard for DM-only content.",
-  "long_description": "lk-mcp lets Claude create, read, update and delete content in one LegendKeeper project through the LegendKeeper API. Every write supports a dry run, and versioned writes never overwrite a change made in the app since Claude's last read. An optional spoiler guard refuses any write that would show a protected term (one per line in a text file you keep outside the wiki) on content players can see; without a terms file Claude has full DM access.",
+  "long_description": "lk-mcp lets Claude create, read, update and delete content in a LegendKeeper project (and up to two more, each with its own API key) through the LegendKeeper API. Every write supports a dry run, and versioned writes never overwrite a change made in the app since Claude's last read. An optional spoiler guard refuses any write that would show a protected term (one per line in a text file you keep outside the wiki) on content players can see; without a terms file Claude has full DM access.",
   "author": {
     "name": "John Swift",
     "url": "https://github.com/swiftj"
@@ -23,6 +23,10 @@
       "args": [],
       "env": {
         "LEGENDKEEPER_API_KEY": "${user_config.api_key}",
+        "LK_MCP_PROJECT_2_NAME": "${user_config.project_2_name}",
+        "LK_MCP_PROJECT_2_KEY": "${user_config.project_2_key}",
+        "LK_MCP_PROJECT_3_NAME": "${user_config.project_3_name}",
+        "LK_MCP_PROJECT_3_KEY": "${user_config.project_3_key}",
         "LK_MCP_GUARD_FILE": "${user_config.guard_file}",
         "LK_MCP_READ_ONLY": "${user_config.read_only}"
       }
@@ -38,9 +42,39 @@
     "api_key": {
       "type": "string",
       "title": "LegendKeeper API key",
-      "description": "An API key for the one project Claude should work in (LegendKeeper > Project settings > API). Try a sandbox project's key first.",
+      "description": "The API key of the main project (LegendKeeper > Project settings > API). Claude works in this project unless asked for another. Try a sandbox project's key first.",
       "sensitive": true,
       "required": true
+    },
+    "project_2_name": {
+      "type": "string",
+      "title": "Second project: name",
+      "description": "Optional. A short name for a second project, such as its title. Claude chooses this project by that name; without one it is project_2. Letters, digits, spaces, - and _.",
+      "default": "",
+      "required": false
+    },
+    "project_2_key": {
+      "type": "string",
+      "title": "Second project: API key",
+      "description": "Optional. That project's own API key (LegendKeeper > Project settings > API, in that project). Leave it empty for no second project.",
+      "sensitive": true,
+      "default": "",
+      "required": false
+    },
+    "project_3_name": {
+      "type": "string",
+      "title": "Third project: name",
+      "description": "Optional. A short name for a third project, such as its title. Claude chooses this project by that name; without one it is project_3. Letters, digits, spaces, - and _.",
+      "default": "",
+      "required": false
+    },
+    "project_3_key": {
+      "type": "string",
+      "title": "Third project: API key",
+      "description": "Optional. That project's own API key (LegendKeeper > Project settings > API, in that project). Leave it empty for no third project.",
+      "sensitive": true,
+      "default": "",
+      "required": false
     },
     "guard_file": {
       "type": "file",
